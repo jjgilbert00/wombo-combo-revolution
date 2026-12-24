@@ -455,24 +455,31 @@ def match_steps(steps, track, first, last, max_step_gap=0):
     late as possible; None if they don't. Other directions may come between steps; with
     max_step_gap, each step must come within that many frames of the one before."""
     # Work back from the end: the latest frame for the last step, then the latest before it for the
-    # step before, and so on, keeping the earliest-ending alternatives when a gap rules one out.
-    def search(step_index, before, after_limit):
+    # step before, and so on. With a gap, an earlier frame for a step can work where the latest
+    # doesn't, so alternatives are tried; dead ends are remembered, so each is only tried once.
+    dead_ends = set()
+
+    def search(step_index, before):
+        """Frames for steps 0..step_index ending by frame before (a step's frame - 1)."""
         if step_index < 0:
             return []
+        if (step_index, before) in dead_ends:
+            return None
         wanted = steps[step_index]
-        frame = before
-        while frame >= first:
+        limited = max_step_gap and step_index < len(steps) - 1
+        lowest = max(first, before + 1 - max_step_gap) if limited else first
+        for frame in range(before, lowest - 1, -1):
             state = track[frame]
             if state is not None and state["direction"] in wanted:
-                if after_limit is not None and after_limit - frame > max_step_gap:
-                    return None  # Too long before the next step, and earlier frames are further.
-                rest = search(step_index - 1, frame - 1, frame if max_step_gap else None)
+                rest = search(step_index - 1, frame - 1)
                 if rest is not None:
                     return rest + [frame]
-            frame -= 1
+                if not max_step_gap:
+                    break  # An earlier frame leaves the steps before it even less room.
+        dead_ends.add((step_index, before))
         return None
 
-    return search(len(steps) - 1, last, None)
+    return search(len(steps) - 1, last)
 
 
 def charge_done(named, track, first, frame, buttons=()):

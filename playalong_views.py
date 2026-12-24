@@ -14,7 +14,7 @@ from controller import get_neutral_controller_state
 from games import GAMES, normal_window, to_actions
 from button_map import map_key, map_key_input, map_state
 from input_list import LIST_BUTTON_ORDER, input_key, match_runs, runs_in_range
-from key_inputs import best_hold, describe, grade_all, result
+from key_inputs import best_hold, describe, grade_all
 from sampler import FPS
 from playalong_state import RunningState
 
@@ -102,7 +102,7 @@ class PlayalongViews:
                 [] if self._demo else match_runs(self._input_track, self._attempt_track, lo, hi),
                 [(i, note["start"], note["end"], note["text"]) for i, note in enumerate(self._notes)
                  if note["start"] < hi and note["end"] >= lo],
-                [(i, self._shown_key_input(k), result(k, self._attempt_track, self._input_track, self._rules),
+                [(i, self._shown_key_input(k), self._outcomes[i],
                   best_hold(k, self._attempt_track) if k["hold"] and not k["exact"] else None)
                  for i, k in enumerate(self._key_inputs)
                  if k["start"] < hi and k["end"] >= lo],

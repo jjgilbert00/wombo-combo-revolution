@@ -194,6 +194,34 @@ def result(key_input, attempt, target, rules=STRICT):
     return PENDING
 
 
+def reach_back(key_input, rules=STRICT):
+    """How many frames before its window a key input's result can depend on: the buffer, how far apart
+    its buttons can be, and for a charge motion, the charge."""
+    rules = with_key_input_overrides(rules, key_input)
+    named = rules.motion_named(key_input["motion"])
+    charge = 0
+    if named and named.charge:
+        charge = max(named.charge.frames, named.charge.frames_two) + max(named.charge.keep, named.charge.keep_two)
+    return rules.buffer + max(rules.multi_press_window, charge) + 2
+
+
+def played_on(outcome, key_input, attempt, target, frame, rules=STRICT):
+    """The key input's result() after the attempt's next frame was played, given its outcome before:
+    the same as working it out from scratch, but looking only at the new frame where that's enough, so
+    it can be done on every sample. Only for playing forwards: no frame after this one is played."""
+    if outcome == HIT:
+        return HIT  # What was done stays done.
+    if frame < key_input["end"] and not key_input["hold"]:
+        if key_input["exact"]:
+            matches = frame < key_input["start"] or attempt[frame] == target[frame]
+            return outcome if matches else MISS
+        buffer = with_key_input_overrides(rules, key_input).buffer
+        if frame < key_input["start"] - buffer:
+            return outcome
+        return HIT if satisfied_at(key_input, attempt, frame, rules) else outcome
+    return result(key_input, attempt, target, rules)
+
+
 def _nearest(offsets):
     """The offset closest to the window, preferring early on a tie; None if there are none."""
     return min(offsets, key=lambda offset: (abs(offset), offset)) if offsets else None
@@ -244,21 +272,25 @@ def grade_all(key_inputs, attempt, target, rules=STRICT):
     neighbouring key inputs' windows, so an input that belongs to the next one isn't counted as
     this one done late. Holds are left out of that both ways: other inputs are done during a
     charge, and a charge started late runs on into the next input."""
-    grades = []
-    for i, key_input in enumerate(key_inputs):
-        key_input = normalized(key_input)
-        lo = key_input["start"] - GRADE_REACH
-        hi = key_input["end"] + GRADE_REACH
-        is_hold = lambda k: k["hold"] and not k["exact"]
-        bounding = [normalized(k) for k in key_inputs]
-        bounding = [] if is_hold(key_input) else [(j, k) for j, k in enumerate(bounding) if j != i and not is_hold(k)]
-        for j, other in bounding:
-            if j < i:
+    key_inputs = [normalized(k) for k in key_inputs]
+    return [grade_one(key_inputs, i, attempt, target, rules) for i in range(len(key_inputs))]
+
+
+def grade_one(key_inputs, index, attempt, target, rules=STRICT):
+    """One of grade_all's grades (of normalized key inputs)."""
+    key_input = key_inputs[index]
+    lo = key_input["start"] - GRADE_REACH
+    hi = key_input["end"] + GRADE_REACH
+    is_hold = lambda k: k["hold"] and not k["exact"]
+    if not is_hold(key_input):
+        for j, other in enumerate(key_inputs):
+            if j == index or is_hold(other):
+                continue
+            if j < index:
                 lo = max(lo, other["end"] + 1)
             else:
                 hi = min(hi, other["start"] - 1)
-        grades.append(grade(key_input, attempt, target, lo, hi, rules))
-    return grades
+    return grade(key_input, attempt, target, lo, hi, rules)
 
 
 def derive(track, start, end, rules=STRICT):

@@ -6,7 +6,9 @@ from facing import LEFT, RIGHT, mirror_key_input, mirror_state, mirror_track
 from games import GAMES
 from button_map import full_map, inverse_map, map_state
 import input_rules
-from key_inputs import GRADE_REACH, HIT, PENDING, describe, explain, grade_all, normalized, result
+from key_inputs import (
+    GRADE_REACH, HIT, MISS, PENDING, describe, explain, grade_all, grade_one, normalized, played_on, reach_back, result,
+)
 from playalong_state import PlayalongStatus, RunningState
 from playalong_views import PlayalongViews
 
@@ -67,9 +69,10 @@ class PlayalongController(PlayalongViews):
         self._frame_sink = None
         self._filled_frames = 0  # Recorded frames that repeat the previous one because the sampler ran late.
         self._practice = True  # Playing records the player's attempt; off, playback just replays it.
-        self._reset_attempt()
+        self._rules = input_rules.resolve()
         self._notes = []
         self._key_inputs = []
+        self._reset_attempt()
         self._runs = []
         self._next_run_id = 1
         self._saved = []
@@ -95,7 +98,6 @@ class PlayalongController(PlayalongViews):
         self._character = None
         self._strict_rules = False
         self._rule_changes = {}
-        self._rules = input_rules.resolve()
         # The player is on the right side (facing left): their input is mirrored as it comes in, and
         # demos as they go out, since recordings are kept facing right (see facing.py).
         self._mirrored = False
@@ -111,9 +113,39 @@ class PlayalongController(PlayalongViews):
         last = len(self._input_track) - 1
         fitted = [normalized(dict(k, end=min(k["end"], last))) for k in key_inputs if k["start"] <= last]
         self._key_inputs = sorted(fitted, key=lambda k: (k["start"], k["end"]))
+        self._regrade()
+
+    def _regrade(self):
+        """The key inputs, the rules or the target changed: every grade is worked out again."""
         self._grades_version += 1
         self._judgements = []
         self._judged = set()
+        self._work_out_outcomes()
+
+    def _work_out_outcomes(self):
+        """Works out how each key input stands in the attempt (result()) from scratch. While playing,
+        _played keeps them up to date a frame at a time, so neither a sample nor a drawn frame has to
+        go through every key input of a long recording."""
+        self._outcomes = [result(k, self._attempt_track, self._input_track, self._rules) for k in self._key_inputs]
+        self._reaches = [reach_back(k, self._rules) for k in self._key_inputs]
+        self._verdicts = {}  # Key input index -> (grade, offset), for those judged in this attempt.
+
+    def _played(self, frame, replaced):
+        """A frame of the attempt was played (replaced: over one already played, after going back)."""
+        furthest = frame + max(self._reaches, default=0) + GRADE_REACH
+        for i, key_input in enumerate(self._key_inputs):
+            if key_input["start"] > furthest:
+                break  # They're sorted by start: the rest are all still to come.
+            first = key_input["start"] - self._reaches[i]
+            if first - GRADE_REACH <= frame <= key_input["end"] + GRADE_REACH:
+                self._verdicts.pop(i, None)  # Early and late are looked for this far either side.
+            if not first <= frame <= key_input["end"]:
+                continue
+            if replaced or (frame + 1 < len(self._attempt_track) and self._attempt_track[frame + 1] is not None):
+                self._outcomes[i] = result(key_input, self._attempt_track, self._input_track, self._rules)
+            else:
+                self._outcomes[i] = played_on(self._outcomes[i], key_input, self._attempt_track, self._input_track,
+                                              frame, self._rules)
 
     def _fit_notes(self, notes):
         """Drops notes that start past the end of the track and trims ones that run off it."""
@@ -131,33 +163,38 @@ class PlayalongController(PlayalongViews):
         )
         self._attempt_archived = True  # Nothing new to archive until the player plays a frame.
         self._judged = set()  # Key inputs already judged in this pass.
+        self._work_out_outcomes()
 
     def _judge(self, frame, final=False):
         """Judges the key inputs settled by this frame (all of them if final)."""
-        grades = None
         for i, key_input in enumerate(self._key_inputs):
             if i in self._judged:
                 continue
-            if result(key_input, self._attempt_track, self._input_track, self._rules) == HIT:
+            if self._outcomes[i] == HIT:
                 verdict = (HIT, 0)
-            elif final or frame > key_input["end"] + GRADE_REACH:
-                grades = grades or grade_all(self._key_inputs, self._attempt_track, self._input_track, self._rules)
-                verdict = grades[i]
-                if verdict[0] == PENDING:
-                    continue  # Never reached this pass.
+            elif self._outcomes[i] == MISS and (final or frame > key_input["end"] + GRADE_REACH):
+                verdict = self._verdict(i)
             else:
-                continue
+                continue  # Not settled yet, or never reached this pass.
             self._judged.add(i)
             why = explain(key_input, self._attempt_track, self._input_track, self._rules, self._button_names())
             self._judgements.append((time.monotonic(), i) + tuple(verdict) + (why,))
         del self._judgements[:-20]
+
+    def _verdict(self, i):
+        """(grade, offset) of a key input in the attempt, worked out once unless its frames are replayed."""
+        if self._outcomes[i] != MISS:
+            return self._outcomes[i], 0
+        if i not in self._verdicts:
+            self._verdicts[i] = grade_one(self._key_inputs, i, self._attempt_track, self._input_track, self._rules)
+        return self._verdicts[i]
 
     def _summarise(self, run_id):
         """The finished pass: {"run", "hits", "total", "problems": [(notation, grade, offset)],
         "best", "streak", "match", "time"}. Without key inputs, "match" is the share of frames matched."""
         summary = {"run": run_id, "time": time.monotonic(), "hits": 0, "total": 0, "problems": [], "match": None}
         if self._key_inputs:
-            grades = grade_all(self._key_inputs, self._attempt_track, self._input_track, self._rules)
+            grades = [self._verdict(i) for i in range(len(self._key_inputs))]
             played = [(k, g) for k, g in zip(self._key_inputs, grades) if g[0] != PENDING]
             summary["hits"] = sum(grade == HIT for _, (grade, _) in played)
             summary["total"] = len(self._key_inputs)
@@ -177,7 +214,8 @@ class PlayalongController(PlayalongViews):
             return
         self._judge(len(self._input_track), final=True)
         self._last_pass = self._summarise(self._next_run_id)
-        self._runs.append({"id": self._next_run_id, "created": time.time(), "attempt": list(self._attempt_track)})
+        self._runs.append({"id": self._next_run_id, "created": time.time(), "attempt": list(self._attempt_track),
+                           "_grades": (self._grades_version, [self._verdict(i) for i in range(len(self._key_inputs))])})
         self._next_run_id += 1
         del self._runs[:-MAX_RUNS]
         self._attempt_archived = True
@@ -196,6 +234,7 @@ class PlayalongController(PlayalongViews):
         self._attempt_archived = False
         self._attempted_frames += 1
         self._matched_frames += state == self._input_track[frame]
+        self._played(frame, previous is not None)
 
     def tick(self, controller_state, ticks=1):
         sink = None
@@ -379,9 +418,7 @@ class PlayalongController(PlayalongViews):
     def _resolve_rules(self):
         self._rules = input_rules.resolve(self._game, character=self._character, strict=self._strict_rules,
                                           recording=self._rule_changes, layout=self._action_layout)
-        self._grades_version += 1  # Grades depend on the rules: worked out again.
-        self._judgements = []
-        self._judged = set()
+        self._regrade()
         for run in self._runs + self._saved:
             run.pop("_grades", None)
 
@@ -554,8 +591,7 @@ class PlayalongController(PlayalongViews):
             return self._key_input_score()
 
     def _key_input_score(self):
-        results = [result(k, self._attempt_track, self._input_track, self._rules) for k in self._key_inputs]
-        return sum(r == HIT for r in results), len(results)
+        return self._outcomes.count(HIT), len(self._outcomes)
 
     def get_notes(self):
         with self._lock:
@@ -664,6 +700,7 @@ class PlayalongController(PlayalongViews):
             self._running_state = RunningState.STOPPED
             self._input_track = list(input_track)
             self._current_frame = 0
+            self._key_inputs = []  # The old track's; the new ones are fitted below.
             self._reset_attempt(attempt)
             self._runs = []  # Runs belong to the track they were played against.
             self._judgements, self._last_pass, self._best, self._streak = [], None, 0, 0
@@ -680,11 +717,11 @@ class PlayalongController(PlayalongViews):
             self._filled_frames = 0
             self._input_track = []
             self._current_frame = 0
+            self._key_inputs = []
             self._reset_attempt()
             self._runs = []
             self._saved = []
             self._notes = []
-            self._key_inputs = []
             self._button_map, self._from_player = {}, {}  # A new take is in the player's own buttons.
             self._recorded_side = RIGHT if self._mirrored else LEFT
             self._running_state = RunningState.RECORDING
@@ -703,9 +740,9 @@ class PlayalongController(PlayalongViews):
         """Drops trailing frames, e.g. one recorded after the video capture had already stopped."""
         with self._lock:
             del self._input_track[frame_count:]
-            self._reset_attempt(self._attempt_track)
             self._fit_notes(self._notes)
             self._fit_key_inputs(self._key_inputs)
+            self._reset_attempt(self._attempt_track)
 
     def clean_track(self):
         """Reduces held buttons to their first frame so prompts show presses, not holds."""
