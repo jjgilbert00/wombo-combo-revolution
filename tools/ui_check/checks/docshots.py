@@ -8,7 +8,7 @@ from kivy.uix.modalview import ModalView
 from pads import WarmUpPad, use_pad
 
 OUT = os.path.join(os.getcwd(), "docs", "images")
-SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shots")
+SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shots", "docshots")
 
 
 def save(h, name, box=None, widget=None, pad=0):

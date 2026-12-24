@@ -8,7 +8,7 @@ import numpy as np
 import file_dialogs
 from video_writer import FfmpegWriter
 
-SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shots")
+SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shots", "export")
 
 
 def frames_in(path):
@@ -21,7 +21,7 @@ def frames_in(path):
 
 
 def wait_for_jobs(h):
-    while h.app.job_label is not None or h.app.jobs._work_queue.qsize():
+    while h.app.jobs.busy():
         yield 0.2
     yield 0.5
 

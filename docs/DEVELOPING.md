@@ -6,7 +6,7 @@
 python tools/check_all.py
 ```
 
-runs everything: the static checks, the unit tests, then four UI checks that each open the app for a couple of minutes
+runs everything: the static checks, the unit tests, then five UI checks that each open the app for a minute or so
 (leave the mouse and keyboard alone while they run). It ends with "All checks passed." or a list
 of what failed. `--unit` skips the UI checks, which leaves a few seconds' worth.
 
@@ -24,7 +24,8 @@ standard library's `unittest`; `tests/helpers.py` has builders such as `track((1
 **UI checks** (`tools/ui_check/`) run the real app in-process and drive it from a script:
 `harness.py` feeds it clicks and keys, stands in for the controller (`checks/pads.py`), takes
 screenshots, and records PASS/FAIL lines. Settings start from defaults every run and are kept apart
-from your own. Screenshots and the log land in `tools/ui_check/shots/`.
+from your own. Screenshots and the log land in
+`tools/ui_check/shots/<check>/`.
 
 | Check | What it covers |
 |---|---|
@@ -32,6 +33,7 @@ from your own. Screenshots and the log land in `tools/ui_check/shots/`.
 | `displays` | A practice pass in each of the three displays, the score banner, the hit flare |
 | `overlay` | Overlay mode's window size with and without the card, across displays, the see-through background, and putting the window back |
 | `export` | Exporting an input video (from the input list and the arrow lanes) and an overlay over a stand-in capture: a frame per recorded frame, the display drawn, the capture showing through |
+| `hub` | Browsing, searching, opening, links and sharing against a stand-in hub (`tests/fake_hub.py`), and what's said when there's no hub |
 | `docshots` | Not a check: regenerates the user guide's screenshots in `docs/images/` |
 
 Run one with `python tools/ui_check/harness.py tools/ui_check/checks/overlay.py`. To write a new
@@ -51,17 +53,27 @@ one, copy a check: `steps(h)` is a generator that yields how long to wait betwee
 | `playalong_views.py` | What the displays are given to draw, from the controller's state |
 | `playalong_state.py` | `RunningState`, and `PlayalongStatus` (the controller's `status()`) |
 | `track_file.py` | Reading and writing recordings (the `.json` format, versioned) |
+| `recording_check.py` | Checks and tidies everything in a recording's file before it's used: they come from strangers |
 
 **Input and output:** `sampler.py` (the 60 Hz input thread) and `timing.py`, `controller.py`
 (reading pads), `virtual_pad.py` (demos), `screen_capture.py` and `video_writer.py` (recording and
 encoding video; exports are drawn by the displays themselves, see `layouts/export_frames.py`),
 `file_dialogs.py` (Windows' open and save pickers).
 
+**Wombo Combo Hub:** `hub.py` asks the website for recordings and sends one to be shared; the other
+side is `combos/api.py` in the hub's repository, so a change to either has to suit the other.
+Released versions of the app keep using it: add to its answers rather than change them.
+`app_links.py` handles the app being started with a file or a `wombocombo://open/<name>` link, by the
+copy that's already running if there is one. Calls to the hub are made on a thread of their own
+(`main._ask_hub`), and nothing it answers is trusted.
+
 **The app:**
 
 | File | What's in it |
 |---|---|
 | `main.py` | The app: builds the window and wires everything together; actions the menus, keys and dialogs call |
+| `jobs.py` | Saves and exports, one at a time off the UI thread; saves finish even as the app closes |
+| `exports.py` | Writing the overlay and input videos |
 | `settings.py` | Every setting with its default and type, and the Settings dialog's contents |
 | `keys.py` | Every action's keys (hotkeys and window shortcuts, which the player can change) and playing on the keyboard |
 | `overlay.py` | Overlay mode's window: on top, opacity, see-through, fitting, putting it back |

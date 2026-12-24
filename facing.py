@@ -37,7 +37,12 @@ def mirror_track(track):
 
 
 def mirror_key_input(key_input):
-    """A key input mirrored: its motion and direction (None, any direction, stays None)."""
+    """A key input mirrored: its motion and direction (None, any direction, stays None), and the
+    directions it accepts, if it says."""
     direction = key_input.get("direction")
-    return dict(key_input, motion=[MIRROR[d] for d in key_input.get("motion", [])],
-                direction=None if direction is None else MIRROR[direction])
+    mirrored = dict(key_input, motion=[MIRROR[d] for d in key_input.get("motion", [])],
+                    direction=None if direction is None else MIRROR[direction])
+    accept = key_input.get("accept") or {}
+    if accept.get("directions"):
+        mirrored["accept"] = dict(accept, directions=sorted(MIRROR[d] for d in accept["directions"]))
+    return mirrored

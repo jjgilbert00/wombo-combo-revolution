@@ -25,7 +25,9 @@ class TrackFile(unittest.TestCase):
         notes = [{"start": 1, "end": 2, "text": "hi"}]
         track_file.save(self.path, {"inputs": track((3, 2)), "notes": notes, "key_inputs": [], "attempt": None})
         data = track_file.load(self.path)
-        self.assertEqual((data["inputs"], data["notes"], data["version"]), (track((3, 2)), notes, track_file.VERSION))
+        self.assertEqual((data["inputs"], data["notes"]), (track((3, 2)), notes))
+        with open(self.path) as f:
+            self.assertEqual(json.load(f)["version"], track_file.VERSION)
         self.assertNotIn("key_inputs", data)  # Empty parts are left out.
 
     def test_the_side_it_was_recorded_from_is_kept(self):
@@ -48,9 +50,10 @@ class TrackFile(unittest.TestCase):
 
     def test_update_keeps_the_rest(self):
         track_file.save(self.path, {"inputs": track((2, 5)), "notes": [{"start": 0, "end": 0, "text": "n"}]})
-        track_file.update(self.path, saved_attempts=[{"name": "a"}])
+        saved = [{"name": "a", "created": 5, "shown": True, "attempt": track((2, 6))}]
+        track_file.update(self.path, saved_attempts=saved)
         data = track_file.load(self.path)
-        self.assertEqual((len(data["notes"]), data["saved_attempts"]), (1, [{"name": "a"}]))
+        self.assertEqual((len(data["notes"]), data["saved_attempts"]), (1, saved))
 
 
 class FakeConfig(dict):
@@ -166,6 +169,18 @@ class Keys(unittest.TestCase):
         self.assertEqual(keys.keyboard_state({"down", "i"}, layout, {}), {"direction": 2, "Y": 1})
         self.assertEqual(keys.keyboard_state({"i"}, layout, {"Y": "LB", "LB": "Y"}), {"direction": 5, "LB": 1})
         self.assertIsNone(keys.keyboard_state(set(), layout, {}))
+
+
+class Samples(unittest.TestCase):
+    def test_every_sample_presses_only_what_it_asks_for(self):
+        folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "samples")
+        samples = [name for name in os.listdir(folder) if name.endswith(".json")]
+        self.assertTrue(samples)
+        for name in samples:
+            with self.subTest(sample=name):
+                data = track_file.load(os.path.join(folder, name))
+                pressed = {b for frame in data["inputs"] for b, down in frame.items() if b != "direction" and down}
+                self.assertEqual(pressed, {b for k in data["key_inputs"] for b in k["buttons"]})
 
 
 if __name__ == "__main__":

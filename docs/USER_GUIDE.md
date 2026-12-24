@@ -16,6 +16,7 @@ Frame by frame, and attempt after attempt.
 - [Reviewing your attempts](#reviewing-your-attempts)
 - [Demoing a combo in game](#demoing-a-combo-in-game)
 - [Saving, opening and files](#saving-opening-and-files)
+- [Wombo Combo Hub](#wombo-combo-hub)
 - [Videos and overlay mode](#videos-and-overlay-mode)
 - [Displays](#displays)
 - [Settings](#settings)
@@ -62,6 +63,8 @@ No controller? Play on the keyboard with SF6's PC layout: **WASD** or the arrow 
 3. Press **F8** again to stop.
 4. Press **F12** to save it.
 
+**To find one other players shared:** press **Ctrl+H** (see [Wombo Combo Hub](#wombo-combo-hub)).
+
 With nothing loaded, the app offers these as buttons:
 
 ![The start screen](images/start-screen.png)
@@ -107,7 +110,7 @@ You don't need to memorise anything in this guide. The app itself gives you:
 
 | Item | What it does |
 |---|---|
-| File, Edit, View | Menus. |
+| File, Edit, Attempts, View, Hub, Help | Menus. |
 | Settings | Opens the settings (see [Settings](#settings)). |
 | ● (red dot) / ■ | Starts and stops recording. |
 | ▶ / ❚❚ | Plays or pauses the recording. |
@@ -188,7 +191,7 @@ In a tall window the list grows to fill it.
    bar shows **REC** and the time.
 3. Perform the combo, then press **F8** again. If video was recorded, the status bar shows
    "Finishing video" for a moment.
-4. Press **F12** (File > Save recording as...) and choose a name. This saves:
+4. Press **F12** (File > Save as...) and choose a name. This saves:
    - `name.json`: your inputs, plus any notes, key inputs and saved attempts;
    - `name.mp4`: the video, if it was recorded;
    - `name_overlay.mp4`: the video with your inputs drawn over it, if *Export overlay on save* is
@@ -200,7 +203,7 @@ the app asks first.
 Recordings usually contain things you didn't mean: a stray button, a direction held a bit too
 long. Rather than editing those out, mark what actually matters, as described in the next section.
 
-**Edit > Clean track (presses only)** reduces every held button to the frame it was pressed. This
+**Edit > Clean recording (presses only)** reduces every held button to the frame it was pressed. This
 is occasionally useful, but it changes the recording, so it's at the bottom of the menu.
 
 ## Marking what matters: key inputs
@@ -250,6 +253,55 @@ charge you actually held, so a late start shows up as a gap.
 **Exact spans.** Only the frames in the window are checked. To enforce "walk for exactly 3
 frames", include the neutral frame on each side of the walk in the selection.
 
+### What counts as the same input
+
+Games are lenient in their own ways: in Street Fighter, down-back + HK and down-forward + HK do the
+same sweep as down + HK (unless that character has a move of their own there), buttons pressed a
+frame apart count as pressed together, and a dragon punch done as 6-3-2-3 still comes out. Wombo
+Combo reads your inputs, and marks key inputs, by the recording's game's **input rules**:
+
+- A key input you mark is written the way the game reads it: a press a frame after another is part
+  of the same press, the directions before it become the named motion they make (`6323` is `623`),
+  and a neutral press is neutral (`5MP`), so forward + MP, often a different move, doesn't count.
+- Grading accepts what the game would. When a rule decides a grade, the verdict says why ("1HK
+  counted as 2HK"), and a miss says what was off ("MP and MK 4 frames apart; up to 2 count as
+  together"). Rules marked *unverified* use a cautious value nobody has measured yet.
+- Pick the recording's **character** in *Edit > Game and character...*. A character's own
+  moves (a 3HK that isn't a sweep) are then exact. Without a character, only what's the same for
+  every character is treated as the same.
+- *Strict*, at the top of *Edit > Input rules...*, grades the recording literally instead: exact directions, every
+  direction of a motion, buttons on the same frame. It's saved with the recording.
+
+Games without rules of their own get the ones that hold for any game: neutral is neutral, presses a
+couple of frames apart are together, and motions are recognised by name.
+
+#### Changing the rules
+
+When the rules are wrong about something, or the game has none of its own yet, change them in
+*Edit > Input rules...*. It lists every rule with where it came from (built in, your rules, this
+recording); rules marked *unverified* are the likeliest to need it. You can:
+
+- switch a rule off, or change its frames (how far apart buttons count as together, how early a
+  press still counts, a motion's time limit, a charge's time);
+- add a **move of its own**: a direction and button that isn't part of its group (a 3HK that isn't
+  the sweep), or undo one (*Same as its group*);
+- add a rule: a **direction group** (directions that do the same press with a button), a
+  **motion** (steps in order, e.g. `41236`, or `6 21 3` for 6, then 2 or 1, then 3, with other ways of
+  doing it) or a **charge motion** (hold, then release, with its frames).
+
+*Changes go to* says where they're kept: **this recording** (saved with it), **all recordings of
+the game**, or **all of the character's recordings**. The last two are your rules, saved at once in
+the settings folder and used for every recording. *Undo all changes here* clears that scope.
+
+For a game the app doesn't know, set its game to *None* in *Edit > Game and character...*,
+then pick *New rule set...* under *Rules for*: it starts from the rules for any game, and you can add
+its characters (*New character...*) and their moves. A recording made with your rule set carries a copy
+of it, so whoever opens it grades it the same way.
+
+One key input can also have its own leniency: in the key input editor, *Accepts* says what counts for
+it, and *Change...* sets which directions its press takes, how far apart its buttons can be, how
+early it can be done, its motion's time limit and its charge, or makes just that input strict.
+
 ### Numpad notation
 
 ```
@@ -298,7 +350,7 @@ verdict.
 
 **Which button is which action** depends on the layout the recording was made with. By default
 that's SF6's Xbox Classic layout. If the recording used another layout, set it once in
-**Edit > Game actions...**: pick the game, then the action for each recorded button (unused
+**Edit > Game and character...**: pick the game, then the action for each recorded button (unused
 buttons are greyed). Giving an action to a button takes it off the one that had it. **Default
 layout** puts the usual one back. It's saved with the recording.
 
@@ -349,7 +401,7 @@ nothing on screen, it keeps the latest run instead. Saved attempts get their own
 names, above the recent ones. They're stored in the recording's `.json`, and if the recording has
 already been saved, the file is updated immediately.
 
-**The attempts manager.** Press **A** (or Edit > Attempts...) to see every saved and recent
+**The attempts manager.** Press **A** (or Attempts > All attempts...) to see every saved and recent
 attempt with its score and time. From here you can:
 - **rename** a saved attempt by typing in its name;
 - **Show / Hide** a saved attempt in the input list;
@@ -425,13 +477,43 @@ check.
 | Open a recording | **Ctrl+O** / **F11** / File > Open recording, or drop its `.json` or `.mp4` on the window |
 | Reopen a recent one | Pick it under Open in the File menu (the last five are listed) |
 | Save changes | **Ctrl+S** (File > Save) writes notes, key inputs and attempts into the recording's `.json` |
-| Save a new take | **F12** (File > Save recording as...), which also saves its video |
+| Save a new take | **F12** (File > Save as...), which also saves its video |
 
 The status bar shows **Unsaved** when there are changes to save. Opening another recording,
-clearing the track or quitting asks first: **Yes** saves, **No** discards, **Cancel** stops.
+clearing the recording or quitting asks first: **Yes** saves, **No** discards, **Cancel** stops.
 
 Opening a recording always takes you straight to practice: the input list, Practice mode, first
 frame. The window title shows the recording's name.
+
+The samples are part of the app, so changes to one are saved as a recording of your own: **Ctrl+S**
+asks where.
+
+## Wombo Combo Hub
+
+Wombo Combo Hub is the website where players share recordings. The app works with it directly, from
+the **Hub** menu.
+
+**Finding a recording.** *Hub > Browse the hub...* (**Ctrl+H**) lists what's there. Type to search
+titles, characters, tags and notation, or pick a game and how to sort. **Practise** opens a recording
+straight into practice; **Page** (or **Footage**, when there's video) shows it on the site, with its
+ratings and comments. You can also paste a recording's link into the search box.
+
+Recordings you open are kept on your computer (in `%APPDATA%\wombocombo\hub`), along with your
+attempts, notes and changes. Opening one again brings all of that back, even with no connection.
+*Hub > This recording's page* goes to its page, to rate it or say how it went.
+
+**Sharing yours.** *Hub > Share this recording...* sends the open recording to the hub and opens the
+upload page in your browser, with the title, game, character and controls filled in. Nothing is
+published until you press **Upload** there. Only the recording goes, with its key inputs, notes and
+rules: your attempts and your button map stay with you. If it has video, log in on that page and add
+the `.mp4` saved next to it.
+
+**Links from the site.** Turn on *Settings > Open hub links* once, and **Open in Wombo Combo** on a
+recording's page opens it in the app. (This tells Windows, for your account only, that the app opens
+`wombocombo://` links. Turning it off undoes that.)
+
+**Which hub.** *Settings > Address* is the hub the app uses. It starts as `http://localhost:8000`, a
+hub running on your own computer; change it if yours is somewhere else.
 
 ## Videos and overlay mode
 
@@ -447,14 +529,14 @@ frame. The window title shows the recording's name.
 **Overlay mode (F2)** keeps Wombo Combo on top of the game, borderless and see-through, so you can
 practise over the game itself. Only what's drawn covers the game: the window's background is
 transparent, and the input list drops its lane names. Set how see-through the rest is with
-*Overlay opacity* in the View menu. *View > See-through overlay* turns the transparent background
+*Overlay opacity*, at the foot of the View menu. *View > See-through overlay* turns the transparent background
 off, for the whole window at that opacity instead. With the input list, the overlay shrinks to what
 the list draws; with the arrow lanes or ring it keeps its full height.
 
 ## Displays
 
 There are three ways to show the recording, and all of them do the same job, so pick whichever
-reads best for you. Choose one in *View > Display*, or press **F3** to cycle through them. Each
+reads best for you. Choose one at the top of the **View** menu, or press **F3** to cycle through them. Each
 display shows the practice feedback: the getting-started card, the hint line, a verdict (HIT,
 EARLY, LATE, MISS) as each key input is settled, and your score after each pass. Scroll speed
 (*Settings > Scroll speed*, or **Ctrl+Wheel**) and the lead-in apply to all three.
@@ -475,7 +557,7 @@ passed.
 
 ## Settings
 
-Settings are in groups: Practice, Feedback, Demo, Recording and video, and Controller and game.
+Settings are in groups: Practice, Feedback, Demo, Recording and video, Controller and game, and Wombo Combo Hub.
 
 | Setting | What it does |
 |---|---|
@@ -496,13 +578,15 @@ Settings are in groups: Practice, Feedback, Demo, Recording and video, and Contr
 | Recent attempts shown | How many recent runs appear as rows. |
 | Game for new recordings | Which game's actions new recordings (and older ones that don't say) use. |
 | Demo countdown | How long a demo waits before playing, to switch to the game: 1, 2, 3 or 5 s. |
+| Address | The [hub](#wombo-combo-hub) to browse and share recordings on. |
+| Open hub links | Whether *Open in Wombo Combo* links on the hub open this app (off by default). |
 
 Settings are saved automatically. *Change keys...* at the foot of the dialog changes the keys (see
 [Keys and mouse reference](#keys-and-mouse-reference)).
 
 ## Keys and mouse reference
 
-These are the default keys. Every one can be changed: *View > Change keys...* (also in Settings and
+These are the default keys. Every one can be changed: *Help > Change keys...* (also in Settings and
 Help). Click a key, then press the new one, with Ctrl, Shift or Alt if you like. A key another action
 had moves over, and the menus, Help and hints follow the keys you've set. *Reset all to defaults*
 puts them back.
@@ -536,6 +620,7 @@ on the keyboard; as shortcuts, they work when you aren't.
 | Space | Play / pause |
 | Home | Restart (a fresh attempt while practising) |
 | Ctrl+O / Ctrl+S | Open / save |
+| Ctrl+H | Browse the hub |
 | N | Add a note to the selection |
 | K | Mark the selection as a key input |
 | S | Save the attempt |
@@ -567,6 +652,8 @@ on the keyboard; as shortcuts, they work when you aren't.
 - **A demo hotkey seems to do nothing in game.** Listen for a low error beep: the reason is in the app's status bar (and its log). Usually vgamepad isn't installed yet, or no recording is open. When a demo starts, it ticks once a second through the countdown.
 - **Video capture failed.** The recording continues with inputs only, and the message says why.
   Try *Settings > Encoder: CPU (x264)*.
+- **"Couldn't reach the hub".** Check the address in *Settings > Wombo Combo Hub* opens in your
+  browser. If the hub runs on this computer, it has to be started first.
 - **"No inputs for that video".** A recording's `.mp4` can only be opened next to its `.json` with
   the same name. Keep the two files together.
 - **Settings file.** Settings are kept in `%APPDATA%\wombocombo\wombocombo.ini`. Deleting it

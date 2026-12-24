@@ -1,4 +1,4 @@
-"""The menu bar along the top: the File, Edit and View menus and Settings, then the transport
+"""The menu bar along the top: the menus and Settings, then the transport
 cluster (record, play, restart), Loop, Practice | Review and Demo.
 """
 import os
@@ -20,8 +20,11 @@ from layouts.ui_kit import (
 
 MENU_TIPS = {
     "File": "Open a recording (or drop one on the window), save, and export videos",
-    "Edit": "Notes, key inputs and attempts. Select frames in the input list first (right-click for a menu)",
-    "View": "Choose which lanes to show, hide notes, overlay mode",
+    "Edit": "Notes, key inputs, the game and its rules. Select frames in the input list first (right-click for a menu)",
+    "Attempts": "Save the attempt on screen, or see, replay and rename all of them",
+    "View": "The display, which lanes to show, and overlay mode",
+    "Hub": "Find recordings other players shared, or share yours",
+    "Help": "Getting started, every key, and the user guide",
     "Settings": "Controller, video capture, feedback, keys and more",
     "Record": "Record a new take from your controller ({hot_toggle_recording}, even while the game has focus). "
               "Also captures the screen if Record video is on in Settings",
@@ -68,19 +71,24 @@ class MenuBar(BoxLayout):
         self.set_recent([])
 
         edit_menu = Menu()
-        # The selection, then attempts, then whole-track changes last so they're hard to hit by accident.
+        # The selection, then what the recording is, then changes to all of it last, so they're hard to
+        # hit by accident.
         edit_menu.add_item("Add note to selection", app.add_note, key_of("add_note"))
         edit_menu.add_item("Mark key input", app.mark_key_input, key_of("mark_key_input"))
-        edit_menu.add_item("Remap buttons...", app.remap_buttons)
-        edit_menu.add_item("Game actions...", app.edit_game_actions)
         edit_menu.add_separator()
-        edit_menu.add_item("Save attempt", app.save_attempt, key_of("save_attempt"))
-        edit_menu.add_item("Attempts...", app.open_attempts, key_of("open_attempts"))
-        edit_menu.add_item("Clear attempt", app.clear_attempt)
+        edit_menu.add_item("Game and character...", app.edit_game_actions)
+        edit_menu.add_item("Input rules...", app.edit_input_rules)
+        edit_menu.add_item("Remap buttons...", app.remap_buttons)
         edit_menu.add_separator()
         edit_menu.add_item("Flip sides (recorded on the right)", app.flip_recording)
-        edit_menu.add_item("Clean track (presses only)", app.clean_track)
-        edit_menu.add_item("Clear track", app.clear_track)
+        edit_menu.add_item("Clean recording (presses only)", app.clean_track)
+        edit_menu.add_item("Clear recording", app.clear_track)
+
+        attempts_menu = Menu()
+        attempts_menu.add_item("Save attempt", app.save_attempt, key_of("save_attempt"))
+        attempts_menu.add_item("All attempts...", app.open_attempts, key_of("open_attempts"))
+        attempts_menu.add_separator()
+        attempts_menu.add_item("Clear attempt", app.clear_attempt)
 
         view_menu = Menu()
         # The three displays, the current one marked; Next display (F3) moves to the next from anywhere.
@@ -88,23 +96,35 @@ class MenuBar(BoxLayout):
                               for mode, name in DISPLAY_NAMES.items()}
         view_menu.add_item("Next display", app.toggle_display, key_of("toggle_display"))
         view_menu.add_separator()
-        view_menu.add_item("Overlay mode", app.toggle_overlay, key_of("toggle_overlay"))
-        self.see_through_item = view_menu.add_item("See-through overlay", app.toggle_see_through)
         self.notes_item = view_menu.add_item("Hide notes", app.toggle_notes, key_of("toggle_notes"))
         self.actions_item = view_menu.add_item("Show game actions", app.toggle_actions)
         self.next_item = view_menu.add_item("Hide up-next panel", app.toggle_up_next)
-        view_menu.add_item("Help and keys", app.show_help, key_of("show_help"))
-        view_menu.add_item("Change keys...", app.open_keys)
         view_menu.add_separator()
         # Input list lanes, each shown or hidden; the right column says which.
         self.lane_items = {name: view_menu.add_item(text, lambda name=name: app.toggle_lane(name))
                            for name, text in LANE_MENU_ITEMS}
         view_menu.add_separator()
+        view_menu.add_item("Overlay mode", app.toggle_overlay, key_of("toggle_overlay"))
+        self.see_through_item = view_menu.add_item("See-through overlay", app.toggle_see_through)
         view_menu.add_widget(self._opacity_row())
         view_menu.bind(on_dismiss=lambda *_: app.preview_opacity(False))
 
+        hub_menu = Menu()
+        hub_menu.add_item("Browse the hub...", app.browse_hub, key_of("browse_hub"))
+        hub_menu.add_item("Share this recording...", app.share_recording)
+        hub_menu.add_separator()
+        hub_menu.add_item("This recording's page", app.open_hub_page)
+        hub_menu.add_item("Open the hub's website", app.open_hub_site)
+
+        help_menu = Menu()
+        help_menu.add_item("Help and keys", app.show_help, key_of("show_help"))
+        help_menu.add_item("Play the warm-up", app.try_warm_up)
+        help_menu.add_item("Change keys...", app.open_keys)
+        help_menu.add_item("User guide", app.open_user_guide)
+
         # Kivy holds bound methods weakly, so the menus must be kept alive here.
-        self.menus = {"File": file_menu, "Edit": edit_menu, "View": view_menu}
+        self.menus = {"File": file_menu, "Edit": edit_menu, "Attempts": attempts_menu, "View": view_menu,
+                      "Hub": hub_menu, "Help": help_menu}
         for text, menu in self.menus.items():
             menu_button = BarButton(text=text, tooltip=tip(text))
             menu_button.bind(on_release=menu.open)
@@ -189,7 +209,7 @@ class MenuBar(BoxLayout):
                 menu.add_item(f"Sample: {name}", lambda path=path: app.open_track(path)).label.shorten = True
         menu.add_separator()
         menu.add_item("Save", app.save, key_of("save"))
-        menu.add_item("Save recording as...", app.save_recording, key_of("save_recording"))
+        menu.add_item("Save as...", app.save_recording, key_of("save_recording"))
         menu.add_separator()
         menu.add_item("Export overlay video...", app.export_overlay_video)
         menu.add_item("Export input video...", app.export_input_video)

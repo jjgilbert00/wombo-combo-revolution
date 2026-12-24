@@ -20,11 +20,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def track(length, *segments):
-    """A neutral track with (first frame, last frame, direction, buttons) segments laid over it."""
+    """A neutral track with (first frame, last frame, direction, "BUTTON BUTTON") segments laid over it."""
     frames = [{"direction": 5, **{b: 0 for b in BUTTONS}} for _ in range(length)]
     for first, last, direction, buttons in segments:
         for frame in range(first, last + 1):
-            frames[frame] = {"direction": direction, **{b: int(b in buttons) for b in BUTTONS}}
+            frames[frame] = {"direction": direction, **{b: int(b in buttons.split()) for b in BUTTONS}}
     return frames
 
 
