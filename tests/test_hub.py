@@ -109,6 +109,18 @@ class Opening(HubCase):
             button_map={"X": "Y", "Y": "X"}))
         self.assertFalse({"attempt", "saved_attempts", "button_map"} & set(track_file.load(self.hub.fetch(self.slug))))
 
+    def test_the_hub_says_which_game_when_the_file_doesnt(self):
+        for code, in_file, kept in (("gbvsr", None, "gbvsr"), ("sf6", "tekken-8", "tekken-8"), ("../x", None, None),
+                                    (None, None, None)):
+            self.fake.items[:] = [item(f"odd-{code}".replace("../", ""), "Odd", game_code=code)]
+            slug = self.fake.items[0]["slug"].lower()
+            self.fake.items[0].update(slug=slug, download=f"/r/{slug}/download/")
+            self.fake.answers[f"/r/{slug}/download/"] = (200, recording(game=in_file))
+            with self.subTest(code=code, in_file=in_file):
+                path = self.hub.fetch(slug)
+                self.assertEqual(track_file.load(path).get("game"), kept)
+                os.remove(path)
+
     def test_file_names_from_a_stranger_stay_in_the_folder(self):
         for name in ("..\\..\\evil.json", "/etc/x", "C:\\x.json", "a" * 400, "", "...", "con?*<>|.json", "NUL.st.MP.json",
                      "a\nb"):

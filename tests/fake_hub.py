@@ -12,7 +12,7 @@ from helpers import key_input, track
 
 
 def item(slug, title, **extra):
-    return {"slug": slug, "title": title, "game": "SF6", "character": "Ryu", "kind": "Combo", "difficulty": "Easy",
+    return {"slug": slug, "title": title, "game": "SF6", "game_code": "sf6", "character": "Ryu", "kind": "Combo", "difficulty": "Easy",
             "notation": "5MP > 2MP xx 214MK", "version": "Works on Season 3", "author": "someone", "rating": 4.5,
             "ratings": 12, "downloads": 340, "seconds": 1.5, "has_footage": False, "filename": f"SF6 Ryu - {title}.json",
             "page": f"/r/{slug}/", "download": f"/r/{slug}/download/", **extra}

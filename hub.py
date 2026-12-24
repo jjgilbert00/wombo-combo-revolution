@@ -71,13 +71,18 @@ def _number(value, kind=int):
     return kind(value) if type(value) in (int, float) and 0 <= value < 10 ** 9 else 0
 
 
+def _is_code(value):
+    return isinstance(value, str) and bool(SLUG.fullmatch(value))
+
+
 def _recording(item):
     """A recording in an answer as the app uses it, or None if it can't be."""
     if not isinstance(item, dict) or not isinstance(item.get("slug"), str) or not SLUG.fullmatch(item["slug"]):
         return None
     return {**{name: _text(item.get(name)) for name in ("title", "game", "character", "kind", "difficulty", "version",
                                                         "author", "filename")},
-            "slug": item["slug"], "notation": _text(item.get("notation"), 300), "rating": _number(item.get("rating"), float),
+            "slug": item["slug"], "game_code": item["game_code"] if _is_code(item.get("game_code")) else "",
+            "notation": _text(item.get("notation"), 300), "rating": _number(item.get("rating"), float),
             "seconds": _number(item.get("seconds"), float), "has_footage": item.get("has_footage") is True,
             **{name: _number(item.get(name)) for name in ("ratings", "downloads")}}
 
@@ -206,6 +211,9 @@ class Hub:
             raise HubError(f"Couldn't open {found['title'] or slug}: {e}") from e
         for part in ("attempt", "saved_attempts", "button_map"):
             data.pop(part, None)  # Whoever shared it, not the player.
+        if not data.get("game") and found["game_code"]:
+            # Old recordings don't say, and would be taken for the player's usual game: the hub knows.
+            data["game"] = found["game_code"]
         path = os.path.join(self.folder, slug, _file_name(found) + ".json")
         try:
             os.makedirs(os.path.dirname(path), exist_ok=True)

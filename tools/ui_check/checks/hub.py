@@ -6,7 +6,7 @@ import time
 from pads import popup
 
 sys.path.append(os.path.join(os.getcwd(), "tests"))
-from fake_hub import FakeHub, item  # noqa: E402
+from fake_hub import FakeHub, item, recording  # noqa: E402
 
 
 def until(true, seconds=6):
@@ -23,6 +23,7 @@ def steps(h):
     opened = []
     main.webbrowser.open = opened.append  # Nothing opens in the real browser.
     app.settings.set("export_overlay_on_save", 0)
+    app.settings.set("capture_video", 0)
     fake = FakeHub()
     fake.items += [item(f"combo-{n}", f"Combo number {n}", notation="2LP > 2LP > 5MP xx 236HP", ratings=0,
                         downloads=n) for n in range(24)]
@@ -84,6 +85,17 @@ def steps(h):
         yield from until(lambda: "taken down" in app.message[0])
         h.check("and when a link's recording is gone, keeping the one that's open", "taken down" in app.message[0]
                 and c.track_length() == 35)
+        # A game the app has no profile for: no other game's names or rules, and it's still said on saving.
+        fake.items.append(item("gbvsr-katalina-oki", "Meaty oki", game="GBVSR", game_code="gbvsr", character="Katalina"))
+        fake.answers["/r/gbvsr-katalina-oki/download/"] = (200, recording(game=None, character=None))
+        app.clear_track(); app.open_from_hub("gbvsr-katalina-oki")
+        yield from until(lambda: app.track_path); yield 0.2
+        h.check("another game's recording isn't taken for the usual game", c.get_game()[0] is None
+                and app._track_data()["game"] == "gbvsr", (c.get_game(), app._track_data()["game"]))
+        app.start_recording(); yield 0.1
+        app.stop_recording(); yield 0.1
+        h.check("a new take is the usual game's again", app._track_data()["game"] == "sf6")
+        app.unsaved_take = app.unsaved_edits = False
     # The hub isn't there any more.
     import hub
     hub.TIMEOUT = 1

@@ -127,6 +127,7 @@ class WomboComboApp(App):
         self.sampler = InputSampler(self.playalong_controller.tick)
         self.screen_recorder = None
         self.capture_path = None  # Video that belongs to the current input track, if any.
+        self.other_game = None  # (game, action layout) of a recording from a game that isn't in games.py.
         self.track_path = None  # The current track's .json file, once it's been opened or saved.
         self.virtual_pad = None  # Plugged in the first time a demo plays.
         self.coaching = False  # Showing the "press Space" card until the player first plays.
@@ -1021,6 +1022,8 @@ class WomboComboApp(App):
             rules["pack_data"] = input_rules.load_user_pack(rules["pack"]) or rules.get("pack_data")
         if strict:
             rules["strict"] = True
+        if not game and self.other_game:
+            game, action_layout = self.other_game
         return {"inputs": controller.get_input_track(),
                 "attempt": attempt if any(frame is not None for frame in attempt) else None,
                 "notes": controller.get_notes(), "key_inputs": controller.get_key_inputs(),
@@ -1163,6 +1166,8 @@ class WomboComboApp(App):
 
     def set_game(self, game, action_layout=None, mark_edited=True):
         """The recording's game and action layout (None for the game's usual one)."""
+        # A game the app has no profile for still goes back into the file: the hub knows it.
+        self.other_game = (game, action_layout) if game and game not in GAMES else None
         self.playalong_controller.set_game(game, action_layout)
         self.input_list_layout.textures.buttons.game = game
         if mark_edited:
