@@ -1,7 +1,9 @@
 """Jobs: in order, saves survive the app closing, exports don't hold it up."""
 import threading
+import time
 import unittest
 
+import exports
 import track_file
 from helpers import key_input, state, track
 from jobs import Jobs
@@ -22,6 +24,20 @@ class JobQueue(unittest.TestCase):
         threading.Timer(0.1, go.set).start()
         self.jobs.close()
         self.assertEqual(done, ["save"])
+
+    def test_closing_doesnt_wait_for_a_window_that_waits_for_it(self):
+        # Quitting straight after a save with footage: its overlay needs the UI thread, which is in close().
+        saved = []
+
+        def save(progress):
+            saved.append(True)
+            exports._on_ui(lambda: None, progress)
+
+        self.jobs.run("Saving", save, "Saved", must_finish=True)
+        began = time.monotonic()
+        self.jobs.close()
+        self.assertEqual(saved, [True])
+        self.assertLess(time.monotonic() - began, 3)
 
     def test_closing_stops_an_export_part_way(self):
         started, stopped = threading.Event(), []

@@ -3,6 +3,8 @@ import os
 import sys
 import time
 
+import app_links
+import file_dialogs
 from pads import popup
 
 sys.path.append(os.path.join(os.getcwd(), "tests"))
@@ -95,6 +97,27 @@ def steps(h):
         app.start_recording(); yield 0.1
         app.stop_recording(); yield 0.1
         h.check("a new take is the usual game's again", app._track_data()["game"] == "sf6")
+        app.unsaved_take = app.unsaved_edits = False
+        # A link clicked while something is open that a new recording mustn't replace unasked.
+        app.running = app_links.Running(app.hub_folder, "Local\\WomboComboUiCheck")
+        link = f"wombocombo://open/{fake.items[0]['slug']}"
+        app.open_from_hub(fake.items[1]["slug"]); yield from until(lambda: "Flash" in (app.track_path or "")); yield 0.2
+        app.set_selection(2, 4); app.mark_key_input(); yield 0.2
+        with open(app.running.note, "w") as note:
+            note.write(link)
+        app.check_asked(0); yield 0.5
+        h.check("a link waits while a dialog is open", popup(h, "KeyInputPopup") and "Flash" in app.track_path)
+        popup(h, "KeyInputPopup").dismiss(); yield 0.4
+        app.check_asked(0)
+        yield from until(lambda: "Tatsumaki" in app.track_path); yield 0.2
+        h.check("and opens once it's closed", "Tatsumaki" in app.track_path, app.track_path)
+        asked_about, ask_save = [], file_dialogs.ask_save
+        file_dialogs.ask_save = lambda title, text: asked_about.append(text)  # Cancel.
+        app.start_recording(); yield 0.4
+        app.open_given(link); yield from until(lambda: asked_about); yield 0.2
+        h.check("a link during a take asks before replacing it", asked_about and app.track_path is None
+                and c.track_length() > 0, (asked_about, app.track_path))
+        file_dialogs.ask_save = ask_save
         app.unsaved_take = app.unsaved_edits = False
     # The hub isn't there any more.
     import hub

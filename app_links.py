@@ -49,10 +49,13 @@ class Running:
         ctypes.windll.user32.AllowSetForegroundWindow(-1)  # The click was here: let that window come forward.
         return True
 
+    def has_been_asked(self):
+        """Whether another copy asked this one to open something. Cheap enough to call often."""
+        return os.path.exists(self.note)
+
     def asked(self):
-        """What another copy asked this one to open since the last call, or None. Cheap enough to call
-        often."""
-        if not os.path.exists(self.note):
+        """What another copy asked this one to open since the last call, or None."""
+        if not self.has_been_asked():
             return None
         try:
             with open(self.note, encoding="utf-8") as fin:

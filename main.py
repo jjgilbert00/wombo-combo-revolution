@@ -120,6 +120,7 @@ class WomboComboApp(App):
         """running: the app_links.Running that says what other copies of the app ask this one to open."""
         super().__init__()
         self.running = running
+        self._came_forward = False  # For what another copy asked to open (check_asked).
         self.hub_folder = None  # Where recordings opened from the hub are kept (build).
         self.settings = None  # Settings over Kivy's config, once it's loaded (build).
         self.overlay = Overlay(self)
@@ -860,6 +861,8 @@ class WomboComboApp(App):
     def open_track(self, path=None):
         """Opens a recording ready to practise: its inputs (.json), with its video if there is one.
         Either file of a saved recording can be picked, or dropped onto the window."""
+        if self.playalong_controller.is_recording():
+            self.stop_recording()  # The take is then unsaved work, to be asked about.
         if not self._keep_unsaved_work("opening another"):
             return
         self.playalong_controller.stop_demo()
@@ -880,8 +883,6 @@ class WomboComboApp(App):
         except (OSError, track_file.TrackFileError) as e:
             self.flash(f"Couldn't open {os.path.basename(path)}: {e}", "error", 8)
             return
-        if self.playalong_controller.is_recording():
-            self.stop_recording()
         self.playalong_controller.set_input_track(data["inputs"], data.get("attempt"), data.get("notes"),
                                                   data.get("key_inputs"), data.get("saved_attempts"),
                                                   data.get("button_map"), data.get("recorded_side"))
@@ -910,12 +911,19 @@ class WomboComboApp(App):
             self.open_track(given)
 
     def check_asked(self, dt):
-        """Opens what another copy of the app was started with, here, and comes forward."""
-        asked = self.running.asked()
-        if asked:
+        """Comes forward and opens what another copy of the app was started with, here. With a dialog
+        open that waits until it's closed: it may be editing the recording that's open now."""
+        if not self.running.has_been_asked():
+            self._came_forward = False
+            return
+        if not self._came_forward:
+            self._came_forward = True
             Window.restore()
             Window.raise_window()
-            self.open_given(asked)
+        if not any(isinstance(child, ModalView) for child in Window.children):
+            asked = self.running.asked()
+            if asked:
+                self.open_given(asked)
 
     # ---- The hub -------------------------------------------------------------------------------
 

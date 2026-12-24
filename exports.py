@@ -3,6 +3,7 @@ offscreen from a copy of the recording, so the player can carry on meanwhile.
 """
 import os
 import threading
+import time
 
 from kivy.clock import Clock
 
@@ -20,14 +21,14 @@ EXPORT_SIZE = (1600, 900)  # Input videos, in pixels.
 def write_overlay(app, capture, path, count, encoder, progress):
     """On the job thread: the current display drawn over the captured video."""
     size = video_size(capture)  # Known only once the capture is finished (an earlier job).
-    frames = _on_ui(lambda: _frames(app, size, count, overlay=True))
+    frames = _on_ui(lambda: _frames(app, size, count, overlay=True), progress)
     _whole_or_nothing(path, lambda: write_capture_and_overlay(capture, frames.frames(), count, path, encoder=encoder,
                                                               progress=progress))
 
 
 def write_inputs(app, path, count, encoder, progress):
     """On the job thread: the current display on its own."""
-    frames = _on_ui(lambda: _frames(app, EXPORT_SIZE, count, overlay=False))
+    frames = _on_ui(lambda: _frames(app, EXPORT_SIZE, count, overlay=False), progress)
     _whole_or_nothing(path, lambda: write_input_video(frames.frames(), count, EXPORT_SIZE, path, encoder=encoder,
                                                       progress=progress))
 
@@ -70,8 +71,9 @@ def _frames(app, size, count, overlay):
     return DisplayFrames(display, copy, size, count, first=-delay, background=background, lookahead=lookahead)
 
 
-def _on_ui(make):
-    """From a job: runs make() on the UI thread (widgets are made there) and returns its result."""
+def _on_ui(make, progress):
+    """From a job: runs make() on the UI thread (widgets are made there) and returns its result. Gives
+    up (progress raises JobStopped) if the app is closing: the UI thread is then waiting for the job."""
     done, result = threading.Event(), {}
 
     def run(dt):
@@ -83,8 +85,11 @@ def _on_ui(make):
             done.set()
 
     Clock.schedule_once(run)
-    if not done.wait(30):
-        raise RuntimeError("the window stopped responding")
+    give_up = time.monotonic() + 30
+    while not done.wait(0.05):
+        progress(0)
+        if time.monotonic() > give_up:
+            raise RuntimeError("the window stopped responding")
     if "error" in result:
         raise result["error"]
     return result["value"]

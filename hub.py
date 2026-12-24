@@ -55,12 +55,17 @@ def _is_local(address):
 
 
 class _WebOnly(urllib.request.HTTPRedirectHandler):
-    """Redirects only to other web pages (a hub can send a download from its cloud storage)."""
+    """Redirects only to other web pages (a hub can send a download from its cloud storage), and never
+    from a private connection (https) to an open one."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not newurl.lower().startswith(("http://", "https://")):
-            raise HubError("The hub sent an address that isn't a web page")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        allowed = ("https://",) if req.full_url.lower().startswith("https://") else ("http://", "https://")
+        if not newurl.lower().startswith(allowed):
+            raise HubError("The hub sent an address that isn't safe to open")
+        following = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if following and following.host != req.host:
+            following.remove_header("Host")  # It's the hub's name, and signed links are for the storage's.
+        return following
 
 
 def _text(value, limit=200):
@@ -115,6 +120,8 @@ class Hub:
                 answer = response.read(MAX_ANSWER + 1)
         except urllib.error.HTTPError as e:
             raise HubError(self._refusal(e)) from e
+        except HubError:
+            raise
         except (OSError, ValueError, urllib.error.URLError) as e:  # No route, refused, timed out, bad certificate...
             raise HubError(f"Couldn't reach the hub at {self.address}. Check it's running, and its address in "
                            "Settings") from e

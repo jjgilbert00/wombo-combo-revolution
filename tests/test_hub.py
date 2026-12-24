@@ -4,13 +4,14 @@ import os
 import tempfile
 import time
 import unittest
+import urllib.request
 from unittest import mock
 
 import app_links
 import track_file
 from fake_hub import FakeHub, item, recording
 from helpers import track
-from hub import Hub, HubError, app_link, normalized_address
+from hub import _WebOnly, Hub, HubError, app_link, normalized_address
 
 
 class HubCase(unittest.TestCase):
@@ -130,6 +131,22 @@ class Opening(HubCase):
                 self.assertEqual(os.path.dirname(path), os.path.join(self.hub.folder, "odd"))
                 self.assertTrue(os.path.exists(path))
                 os.remove(path)
+
+    def test_a_download_from_the_hubs_cloud_storage(self):
+        # Signed links are for the storage's own name, so that's what it has to be asked for by.
+        with FakeHub() as storage:
+            storage.answers["/bucket/x.json"] = (200, recording())
+            self.fake.answers[f"/r/{self.slug}/download/"] = (302, "", {"Location": f"{storage.address}/bucket/x.json"})
+            hub = Hub(self.fake.address.replace("127.0.0.1", "localhost"), self.hub.folder)
+            self.assertEqual(len(track_file.load(hub.fetch(self.slug))["inputs"]), 35)
+            self.assertEqual(storage.hosts, [storage.address.split("//")[1]])
+
+    def test_never_goes_from_a_private_connection_to_an_open_one(self):
+        asked = urllib.request.Request("https://hub.example.com/r/x/download/", headers={"Host": "hub.example.com"})
+        follow = lambda address: _WebOnly().redirect_request(asked, None, 302, "Found", {}, address)
+        self.assertEqual(follow("https://storage.example.com/x").full_url, "https://storage.example.com/x")
+        self.assertIn("safe", self.refused(follow, "http://storage.example.com/x"))
+        self.assertIn("safe", self.refused(follow, "file:///c:/x"))
 
     def test_a_file_that_isnt_a_recording(self):
         for body in ("<html>", "{}", json.dumps({"inputs": [{"direction": 50}]}), '{"version": 99, "inputs": [1]}'):
