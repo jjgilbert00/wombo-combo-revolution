@@ -47,8 +47,9 @@ def card(app):
         return "", ()
     if not status.length:
         return WELCOME, (("Try the warm-up", app.try_warm_up, True),
-                         ("Open a recording...", app.open_track, False),
-                         (fill("Record your own ({toggle_recording})"), app.toggle_recording, False))
+                         ("Browse the hub", app.browse_hub, False),
+                         ("Open a file", app.open_track, False),
+                         ("Record", app.toggle_recording, False))
     if app.coaching and not status.playing:
         if _has_controller(app):
             note = f"Using [b]{app.sampler.reader.name}[/b]: press a button and it shows up under the line."
@@ -134,7 +135,7 @@ def status_text(app):
         if app.unsaved_take or app.unsaved_edits:
             parts.append(markup("Unsaved", theme.WARNING))
     else:
-        parts.append("No track")
+        parts.append("No recording open")
     job, progress = app.jobs.label, app.jobs.progress
     if job:
         parts.append(f"{job} {int(progress * 100)}%" if progress is not None else f"{job}...")

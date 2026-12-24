@@ -16,6 +16,7 @@ from kivy.uix.dropdown import DropDown
 from kivy.uix.label import Label
 from kivy.uix.modalview import ModalView
 from kivy.uix.spinner import Spinner, SpinnerOption
+from kivy.uix.textinput import TextInput
 from kivy.uix.togglebutton import ToggleButton
 from kivy.uix.widget import Widget
 
@@ -458,6 +459,13 @@ class OnOffSwitch(ButtonBehavior, Widget):
         knob = self.height - dp(6)
         x = self.right - knob - dp(3) if self.active else self.x + dp(3)
         self._knob.pos, self._knob.size = (x, self.y + dp(3)), (knob, knob)
+
+
+def text_field(text="", hint="", **kwargs):
+    """A one-line text box."""
+    return TextInput(text=text, hint_text=hint, multiline=False, font_size=FONT_SIZE, write_tab=False,
+                     background_color=(1, 1, 1, 0.08), foreground_color=TEXT_COLOR, cursor_color=TEXT_COLOR,
+                     hint_text_color=DIM_TEXT_COLOR, padding=(dp(8), dp(8)), **kwargs)
 
 
 def section_title(text, width):

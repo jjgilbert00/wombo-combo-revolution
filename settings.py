@@ -5,6 +5,7 @@ Settings, by name: settings.lookahead, settings.set("lookahead", 2.0). A name th
 is an error, rather than a silent fallback to a default.
 """
 from facing import SIDE_NAMES
+from hub import HubError, normalized_address
 
 
 SECTION = "wombo"
@@ -39,6 +40,8 @@ DEFAULTS = {
     "recent_attempts": (5, "Recent runs shown in the input list."),
     "lead_in": (60, "Frames of run-up before practice playback, to get ready."),
     "demo_countdown": (180, "Frames before a demo starts, to switch to the game."),
+    "hub": ("http://localhost:8000", "The Wombo Combo Hub to browse and share recordings on."),
+    "open_links": (False, "Windows opens the hub's Open in Wombo Combo links with this app."),
     "keys": ("", "Keys changed from the defaults: hotkey.play=F9,shortcut.save= (see keys.Bindings)."),
 }
 
@@ -104,6 +107,14 @@ def dialog_columns(app, readers, displays, games):
         current = getattr(settings, name)
         return label, kind, choices, current if kind == "switch" else str(current), setter(name, apply)
 
+    def hub_address(text):
+        """Keeps what was typed if it's an address; gives back what the box should say."""
+        try:
+            settings.set("hub", normalized_address(text), write=True)
+        except HubError as e:
+            app.flash(str(e), "warning", 8)
+        return settings.hub
+
     practice = [
         row("Scroll speed", "step", [("Fast: 0.75 s ahead", "0.75"), ("1 s ahead", "1.0"), ("1.5 s ahead", "1.5"),
                                      ("2 s ahead", "2.0"), ("Slow: 3 s ahead", "3.0")],
@@ -139,5 +150,9 @@ def dialog_columns(app, readers, displays, games):
         row("Overlay input delay", "step", [(f"{n} frames", str(n)) for n in range(13)], "overlay_delay"),
         row("Export overlay on save", "switch", None, "export_overlay_on_save"),
     ]
+    hub = [
+        ("Address", "text", None, settings.hub, hub_address),
+        row("Open hub links", "switch", None, "open_links", app.apply_open_links),
+    ]
     return [[("Practice", practice), ("Feedback", feedback), ("Controller and game", controller)],
-            [("Recording and video", recording), ("Demo", demo)]]
+            [("Recording and video", recording), ("Demo", demo), ("Wombo Combo Hub", hub)]]

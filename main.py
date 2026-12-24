@@ -1,10 +1,19 @@
-import logging
 import os
-import shutil
 import sys
+
+if __name__ == "__main__":
+    import app_links
+
+    running = app_links.Running()
+    if running.hand_over(sys.argv[1:]):  # Before anything slow, or the window, is made.
+        sys.exit()
+
+import logging
+import shutil
 import tempfile
 import threading
 import time
+import webbrowser
 import winsound
 
 from timing import enable_high_resolution_timing, disable_high_resolution_timing
@@ -33,6 +42,7 @@ from kivy.uix.widget import Widget
 from kivy.utils import escape_markup
 import win32api
 
+import app_links
 import exports
 import file_dialogs
 from controller import find_controllers
@@ -43,6 +53,7 @@ from layouts.input_list_layout import LANES, InputListLayout
 from games import GAMES
 import facing
 import guidance
+import hub
 import input_rules
 from rule_edits import RulesSession
 import help_content
@@ -52,8 +63,8 @@ from jobs import Jobs
 from overlay import Overlay
 from settings import Settings, dialog_columns
 from layouts.dialogs import (
-    AttemptsPopup, ButtonMapPopup, GameActionsPopup, HelpPopup, InputRulesPopup, KeyInputPopup, KeysPopup, NotePopup,
-    SettingsPopup
+    AttemptsPopup, ButtonMapPopup, GameActionsPopup, HelpPopup, HubPopup, InputRulesPopup, KeyInputPopup, KeysPopup,
+    NotePopup, SettingsPopup
 )
 from layouts.menu_bar import MenuBar
 from layouts.ui_kit import Menu, StatusBar
@@ -105,8 +116,11 @@ SAMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "samples")
 class WomboComboApp(App):
     title = TITLE
 
-    def __init__(self):
+    def __init__(self, running=None):
+        """running: the app_links.Running that says what other copies of the app ask this one to open."""
         super().__init__()
+        self.running = running
+        self.hub_folder = None  # Where recordings opened from the hub are kept (build).
         self.settings = None  # Settings over Kivy's config, once it's loaded (build).
         self.overlay = Overlay(self)
         self.playalong_controller = PlayalongController()
@@ -143,6 +157,7 @@ class WomboComboApp(App):
 
     def build(self):
         ExceptionManager.add_handler(KeepRunning())
+        self.hub_folder = os.path.join(self.user_data_dir, "hub")
         input_rules.USER_PACKS = os.path.join(self.user_data_dir, "rule_packs")  # The player's own input rules.
         self.settings = Settings(self.config)
         keys.check_actions(self)
@@ -208,9 +223,9 @@ class WomboComboApp(App):
         self.sampler.on_menu = lambda name: Clock.schedule_once(lambda dt: self.on_menu_button(name))
         Window.bind(on_key_up=self.on_key_up, focus=lambda window, focused: focused or self._release_keys())
         self.sampler.start()
-        given = next((arg for arg in sys.argv[1:] if arg.lower().endswith((".json", ".mp4"))), None)
-        if given:  # "Open with" from Explorer, or a recording dropped on the program's icon.
-            Clock.schedule_once(lambda dt: self.open_track(given))
+        given = app_links.to_open(sys.argv[1:])
+        if given:  # From Explorer (Open with, or dropped on the program's icon), or a link on the hub.
+            Clock.schedule_once(lambda dt: self.open_given(given))
         elif self.settings.first_run:
             # Straight into something to try: nothing to find, open or set up first.
             self.settings.set("first_run", 0)
@@ -219,6 +234,12 @@ class WomboComboApp(App):
         Clock.schedule_interval(self.refresh, 0)  # Every rendered frame.
         Clock.schedule_interval(self.update_status, 0.1)
         Clock.schedule_interval(self.check_controller, 1.0)
+        if self.running:
+            if self.running.first:
+                self.running.forget()
+            Clock.schedule_interval(self.check_asked, 0.5)
+        if self.settings.open_links:
+            self.apply_open_links()  # In case the app has moved since.
         if self.settings.encoder == "auto":
             threading.Thread(target=nvenc_available, daemon=True).start()  # Warm the cached probe.
         if self.settings.capture_video:
@@ -790,7 +811,7 @@ class WomboComboApp(App):
         if not self.playalong_controller.is_recording():
             self.playalong_controller.clean_track()
             self.unsaved_edits = True
-            self.flash("Track cleaned")
+            self.flash("Cleaned: only the presses are left")
 
     def clear_track(self):
         self.playalong_controller.stop_demo()
@@ -800,6 +821,7 @@ class WomboComboApp(App):
             return
         self.unsaved_take = self.unsaved_edits = False
         self.playalong_controller.clear_track()
+        self.message = None  # "Opened..." isn't so any more.
         self.set_selection(None)
         self.capture_path = None
         self._set_track_path(None)
@@ -877,6 +899,115 @@ class WomboComboApp(App):
         if not self.playalong_controller.is_practicing():
             self.toggle_practice()
         self.flash(f"Opened {os.path.basename(path)}", "info", 6)
+
+    def open_given(self, given):
+        """Opens what the app was started with: a recording's file, or a link on the hub."""
+        slug = hub.app_link(given)
+        if slug:
+            self.open_from_hub(slug)
+        else:
+            self.open_track(given)
+
+    def check_asked(self, dt):
+        """Opens what another copy of the app was started with, here, and comes forward."""
+        asked = self.running.asked()
+        if asked:
+            Window.restore()
+            Window.raise_window()
+            self.open_given(asked)
+
+    # ---- The hub -------------------------------------------------------------------------------
+
+    def _hub(self):
+        """The hub in Settings. Raises hub.HubError if its address can't be one."""
+        return hub.Hub(self.settings.hub, self.hub_folder)
+
+    def _ask_hub(self, question, done, failed):
+        """Calls question(hub) on a thread of its own (the network can take a while, and saves
+        shouldn't wait for it), then done(answer) or failed(why) back here."""
+        def ask():
+            try:
+                answer = question(self._hub())
+            except hub.HubError as e:
+                why = str(e)
+                Clock.schedule_once(lambda dt: failed(why))
+            except Exception as e:
+                logger.exception("Asking the hub went wrong")
+                why = f"Something went wrong ({type(e).__name__}); it's in the log"
+                Clock.schedule_once(lambda dt: failed(why))
+            else:
+                Clock.schedule_once(lambda dt: done(answer))
+
+        threading.Thread(target=ask, name="hub", daemon=True).start()
+
+    def _hub_failed(self, why):
+        self.flash(why, "error", 8)
+
+    def browse_hub(self):
+        def search(filters, done, failed):
+            self._ask_hub(lambda site: site.search(**filters), done, failed)
+
+        HubPopup(self.settings.hub, search, self.open_from_hub, self._show_page,
+                 lambda text: self._hub().slug_in(text), self.open_settings_popup).open()
+
+    def open_from_hub(self, slug, done=None, failed=None):
+        """Opens one of the hub's recordings, downloading it the first time. done() and failed(why) are
+        for whoever's waiting; otherwise the status bar says."""
+        def opened(path):
+            if done:
+                done()
+            self.open_track(path)
+
+        self.flash("Getting it from the hub...")
+        self._ask_hub(lambda site: site.fetch(slug), opened, failed or self._hub_failed)
+
+    def share_recording(self):
+        """Sends the recording to the hub and opens its upload page, filled in, to publish it."""
+        if self.playalong_controller.is_recording():
+            self.stop_recording()
+        data = self._track_data()
+        if not data["inputs"]:
+            self.flash("Open or record something to share first", "warning")
+            return
+        title = track_file.base_name(os.path.basename(self.track_path)) if self.track_path else ""
+        video = self.capture_path
+
+        def sent(address):
+            webbrowser.open(address)
+            self.flash("Finish sharing it in your browser" + (". Its footage can be added there too" if video else ""),
+                       seconds=10)
+
+        self.flash("Sending it to the hub...", seconds=12)
+        self._ask_hub(lambda site: site.share(data, title), sent, self._hub_failed)
+
+    def _show_page(self, slug=""):
+        try:
+            webbrowser.open(self._hub().page(slug))
+        except hub.HubError as e:
+            self._hub_failed(str(e))
+
+    def open_hub_page(self):
+        """The open recording's page on the hub: its footage, ratings and comments."""
+        try:
+            slug = self._hub().slug_of(self.track_path)
+        except hub.HubError as e:
+            self._hub_failed(str(e))
+            return
+        if slug:
+            self._show_page(slug)
+        else:
+            self.flash("This recording didn't come from the hub. Hub > Share this recording... puts it there",
+                       "warning", 6)
+
+    def open_hub_site(self):
+        self._show_page()
+
+    def apply_open_links(self):
+        """Has Windows open the hub's Open in Wombo Combo links with this app, or stop."""
+        try:
+            app_links.register() if self.settings.open_links else app_links.unregister()
+        except OSError as e:
+            self.flash(f"Windows wouldn't change what opens hub links: {e}", "error", 8)
 
     def _track_data(self):
         """The track and everything made for it, for track_file.save()."""
@@ -961,7 +1092,7 @@ class WomboComboApp(App):
         if self.playalong_controller.is_recording():
             self.stop_recording()
         if not self.capture_path:
-            self.flash("No video for this track. Record with video capture on, or open a saved recording.", "warning", 6)
+            self.flash("No video for this recording. Record with video capture on, or open a saved recording.", "warning", 6)
             return
         path = file_dialogs.save_file("Export overlay video", "Videos (*.mp4)", "*.mp4", "mp4")
         if path:
@@ -1091,16 +1222,6 @@ class WomboComboApp(App):
         game = controller.get_game()[0]
         InputRulesPopup(session, GAMES[game]["name"] if game else "").open()
 
-    def toggle_strict_rules(self):
-        """Grades this recording literally (exact directions, every direction of a motion, buttons on
-        the same frame) instead of by its game's rules, or back."""
-        character, strict, _ = self.playalong_controller.get_input_rules()
-        self.playalong_controller.set_input_rules(character, not strict)
-        self.unsaved_edits = True
-        _, _, rules = self.playalong_controller.get_input_rules()
-        self.flash("Strict input rules: exact directions, motions and timing" if not strict
-                   else f"Input rules: {rules.name}")
-
     def apply_feedback_settings(self):
         """The grade popups and the score banner, on or off in every display."""
         for display in self.displays.values():
@@ -1158,4 +1279,4 @@ class WomboComboApp(App):
 
 if __name__ == "__main__":
     # Kivy owns the root logger, so module logs (including late sampler ticks) go to ~/.kivy/logs.
-    WomboComboApp().run()
+    WomboComboApp(running).run()

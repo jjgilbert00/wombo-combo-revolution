@@ -35,6 +35,7 @@ ACTION_GROUPS = [
     ("Record, files and demos", [
         ("toggle_recording", "Start / stop recording", "F8", ""),
         ("open_track", "Open a recording", "F11", "Ctrl+O"),
+        ("browse_hub", "Find a recording on Wombo Combo Hub", "", "Ctrl+H"),
         ("save", "Save changes to the recording", "", "Ctrl+S"),
         ("save_recording", "Save recording as (with its video)", "F12", ""),
         ("demo_recording", "Demo the recording in game", "Shift+F6", ""),

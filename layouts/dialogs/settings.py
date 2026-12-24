@@ -10,14 +10,15 @@ from kivy.uix.widget import Widget
 import theme
 from layouts.ui_kit import (
     DIM_TEXT_COLOR, FONT_SIZE, PANEL_COLOR, TEXT_COLOR, Dialog, Stepper, OnOffSwitch, button, paint_background,
-    dropdown, section_title
+    dropdown, section_title, text_field
 )
 
 
 class SettingsPopup(Dialog):
     """Settings in sections, laid out in columns. columns is [[(section title, rows)]]; a row is
     (label, kind, choices, current value, on_change) where kind is "pick" (a dropdown, for named
-    choices), "step" (‹ value ›, for ordered ones) or "switch" (on/off; choices unused)."""
+    choices), "step" (‹ value ›, for ordered ones), "switch" (on/off; choices unused) or "text" (typed;
+    choices unused, and on_change returns what the box should say then)."""
 
     ROW = dp(40)
     COLUMN_WIDTH = dp(400)
@@ -65,6 +66,8 @@ class SettingsPopup(Dialog):
             row.add_widget(holder)
         elif kind == "step":
             row.add_widget(Stepper(choices, current, on_change))
+        elif kind == "text":
+            row.add_widget(self._field(current, on_change))
         else:
             labels = [text for text, _ in choices]
             values = dict(choices)
@@ -73,3 +76,16 @@ class SettingsPopup(Dialog):
             picker.size_hint_y = 1
             row.add_widget(picker)
         return row
+
+    def _field(self, current, on_change):
+        """A text box, applied when it's left, by Enter, a click elsewhere or closing the dialog."""
+        field = text_field(current)
+
+        def apply(*_):
+            if field.text != field.applied:
+                field.text = field.applied = on_change(field.text)
+
+        field.applied = current
+        field.bind(on_text_validate=apply, focus=lambda _, focused: focused or apply())
+        self.bind(on_dismiss=apply)
+        return field

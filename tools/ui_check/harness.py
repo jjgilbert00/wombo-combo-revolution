@@ -149,6 +149,8 @@ class HarnessApp(main.WomboComboApp):
 
     def on_start(self):
         super().on_start()
+        self.hub_folder = os.path.join(SHOTS, "hub")  # Nor recordings opened from a hub.
+        shutil.rmtree(self.hub_folder, ignore_errors=True)
         # The player's own input rules go in the shots folder, not the real settings folder.
         input_rules.USER_PACKS = os.path.join(SHOTS, "rule_packs")
         shutil.rmtree(input_rules.USER_PACKS, ignore_errors=True)

@@ -120,9 +120,12 @@ def steps(h):
     h.check("picking a character gives its rules", c.get_input_rules()[0] == "ryu"
             and "Ryu" in c.get_input_rules()[2].name, c.get_input_rules()[2].name)
     dialog.dismiss(); yield 0.2
-    h.app.toggle_strict_rules(); yield 0.1
-    h.check("Strict input rules grades literally", c.get_input_rules()[2].strict)
-    h.app.toggle_strict_rules(); yield 0.1
+    h.app.edit_input_rules(); yield 0.3
+    rules = popup(h, "InputRulesPopup")
+    rules._set_strict(True); yield 0.1
+    h.check("Strict in Input rules grades literally", c.get_input_rules()[2].strict)
+    rules._set_strict(False); yield 0.1
+    rules.dismiss(); yield 0.2
     yield from input_rules_steps(h, c)
     # Playing from the right side: switching sides is saved, set on the controller, and said in the
     # status bar; a recording made from the right side can be flipped round.

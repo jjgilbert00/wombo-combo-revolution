@@ -31,7 +31,7 @@ class AttemptsPopup(Dialog):
         header = BoxLayout(size_hint_y=None, height=dp(24))
         header.add_widget(Label(text="Attempts", font_size=theme.TITLE, bold=True, color=TEXT_COLOR, halign="left",
                                 valign="middle", size_hint_x=None, width=dp(120), text_size=(dp(120), dp(24))))
-        header.add_widget(Label(text=keys.fill("Saved attempts are kept in the track's file. Replay plays one "
+        header.add_widget(Label(text=keys.fill("Saved attempts are kept in the recording's file. Replay plays one "
                                                "against the recording; {toggle_practice} goes back to practice."), font_size=theme.CAPTION, color=DIM_TEXT_COLOR,
                                 halign="right", valign="middle", text_size=(dp(600), dp(24))))
         panel.add_widget(header)

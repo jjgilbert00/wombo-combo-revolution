@@ -5,7 +5,8 @@ import theme
 
 STEPS = [
     "Open a recording with [b]{open_track}[/b] (or drop its .json / .mp4 on the window), or record one with "
-    "[b]{toggle_recording}[/b] and save it with [b]{save_recording}[/b]. The File menu has samples to try.",
+    "[b]{toggle_recording}[/b] and save it with [b]{save_recording}[/b]. The File menu has samples to try, and "
+    "[b]{browse_hub}[/b] finds ones other players shared.",
     "Press [b]{toggle_playback}[/b] or [b]Start[/b] and play along: press each input as it reaches the line. No "
     "controller? [b]WASD[/b] + [b]U I O[/b] / [b]J K L[/b].",
     "Mark what matters: select frames (drag in the frame meter) and press [b]{mark_key_input}[/b]. Runs are "

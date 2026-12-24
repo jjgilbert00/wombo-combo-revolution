@@ -35,7 +35,7 @@ class GameActionsPopup(Dialog):
         self._updating = False
         panel = BoxLayout(orientation="vertical", padding=dp(16), spacing=dp(6))
         paint_background(panel, PANEL_COLOR)
-        panel.add_widget(Label(text="Game actions for this recording", font_size=theme.TITLE, bold=True, color=TEXT_COLOR,
+        panel.add_widget(Label(text="Game and character", font_size=theme.TITLE, bold=True, color=TEXT_COLOR,
                                size_hint_y=None, height=dp(24), halign="left", text_size=(dp(488), None)))
         panel.add_widget(Label(text="Which action each recorded button is, in the layout it was recorded with. "
                                     "View > Show game actions switches the list to them.", font_size=theme.CAPTION,

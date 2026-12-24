@@ -141,7 +141,7 @@ class InputRulesPopup(Dialog):
     def _build_top(self):
         session = self.session
         if session.game:
-            source = self._text(f"{self.game_name} (pick the game in Edit > Game actions and character)")
+            source = self._text(f"{self.game_name} (pick the game in Edit > Game and character)")
         else:
             sets = session.custom_rule_sets()
             current = session.controller.get_rule_changes().get("pack")
