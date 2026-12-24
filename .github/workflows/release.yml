@@ -40,6 +40,7 @@ jobs:
         timeout-minutes: 5 # They take seconds; one that opened a window would wait for ever here.
         run: python tools/check_all.py --unit
       - name: Build
+        timeout-minutes: 10
         run: python build.py
       - name: Update Microsoft Defender
         shell: pwsh

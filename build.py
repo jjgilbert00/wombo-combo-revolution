@@ -34,8 +34,10 @@ from very deeply nested folders. Settings are kept in %APPDATA%\\wombocombo. Log
 
 
 def main():
+    # Kivy's packaging opens a window for a moment. ANGLE draws it with DirectX, which works without a
+    # graphics card too: the build server hasn't one, and an error box there waits for ever.
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "WomboCombo.spec"], cwd=HERE,
-                   check=True)
+                   check=True, env={**os.environ, "KIVY_GL_BACKEND": "angle_sdl2"})
     # Next to the exe, where people look: how to start, and the guide.
     with open(os.path.join(APP, "README.txt"), "w") as fout:
         fout.write(README)
