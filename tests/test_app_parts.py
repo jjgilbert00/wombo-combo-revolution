@@ -171,5 +171,17 @@ class Keys(unittest.TestCase):
         self.assertIsNone(keys.keyboard_state(set(), layout, {}))
 
 
+class Samples(unittest.TestCase):
+    def test_every_sample_presses_only_what_it_asks_for(self):
+        folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "samples")
+        samples = [name for name in os.listdir(folder) if name.endswith(".json")]
+        self.assertTrue(samples)
+        for name in samples:
+            with self.subTest(sample=name):
+                data = track_file.load(os.path.join(folder, name))
+                pressed = {b for frame in data["inputs"] for b, down in frame.items() if b != "direction" and down}
+                self.assertEqual(pressed, {b for k in data["key_inputs"] for b in k["buttons"]})
+
+
 if __name__ == "__main__":
     unittest.main()
