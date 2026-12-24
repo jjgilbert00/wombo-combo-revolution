@@ -8,7 +8,7 @@ import numpy as np
 import file_dialogs
 from video_writer import FfmpegWriter
 
-SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shots")
+SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shots", "export")
 
 
 def frames_in(path):

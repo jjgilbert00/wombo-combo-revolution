@@ -25,7 +25,9 @@ class TrackFile(unittest.TestCase):
         notes = [{"start": 1, "end": 2, "text": "hi"}]
         track_file.save(self.path, {"inputs": track((3, 2)), "notes": notes, "key_inputs": [], "attempt": None})
         data = track_file.load(self.path)
-        self.assertEqual((data["inputs"], data["notes"], data["version"]), (track((3, 2)), notes, track_file.VERSION))
+        self.assertEqual((data["inputs"], data["notes"]), (track((3, 2)), notes))
+        with open(self.path) as f:
+            self.assertEqual(json.load(f)["version"], track_file.VERSION)
         self.assertNotIn("key_inputs", data)  # Empty parts are left out.
 
     def test_the_side_it_was_recorded_from_is_kept(self):
@@ -48,9 +50,10 @@ class TrackFile(unittest.TestCase):
 
     def test_update_keeps_the_rest(self):
         track_file.save(self.path, {"inputs": track((2, 5)), "notes": [{"start": 0, "end": 0, "text": "n"}]})
-        track_file.update(self.path, saved_attempts=[{"name": "a"}])
+        saved = [{"name": "a", "created": 5, "shown": True, "attempt": track((2, 6))}]
+        track_file.update(self.path, saved_attempts=saved)
         data = track_file.load(self.path)
-        self.assertEqual((len(data["notes"]), data["saved_attempts"]), (1, [{"name": "a"}]))
+        self.assertEqual((len(data["notes"]), data["saved_attempts"]), (1, saved))
 
 
 class FakeConfig(dict):

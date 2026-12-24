@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def steps(h):
     c = h.app.playalong_controller
     # Work on a copy, so nothing is saved into the real samples.
-    path = os.path.join(HERE, "..", "shots", "smoke_warmup.json")
+    path = os.path.join(h.shots, "smoke_warmup.json")
     shutil.copy(os.path.join(os.getcwd(), "samples", "Warm-up - LP, MP, HP, Hadoken.json"), path)
     h.app.open_track(path); yield 0.3
     use_pad(h.app, WarmUpPad(c))

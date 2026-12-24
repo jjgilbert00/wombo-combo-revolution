@@ -24,7 +24,8 @@ standard library's `unittest`; `tests/helpers.py` has builders such as `track((1
 **UI checks** (`tools/ui_check/`) run the real app in-process and drive it from a script:
 `harness.py` feeds it clicks and keys, stands in for the controller (`checks/pads.py`), takes
 screenshots, and records PASS/FAIL lines. Settings start from defaults every run and are kept apart
-from your own. Screenshots and the log land in `tools/ui_check/shots/`.
+from your own. Screenshots and the log land in
+`tools/ui_check/shots/<check>/`.
 
 | Check | What it covers |
 |---|---|

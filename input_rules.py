@@ -19,11 +19,15 @@ input can change them again. resolve() layers them into one InputRules.
 
 Every match can say why (explain()), so a lenient grade, or a near miss, can be traced to its rule.
 """
+import functools
 import json
 import logging
 import os
 import re
 from dataclasses import dataclass, field, replace
+
+import recording_check
+from recording_check import KEY
 
 logger = logging.getLogger(__name__)
 PACKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rule_packs")
@@ -145,9 +149,11 @@ STRICT = InputRules()
 
 # --- Rule packs -----------------------------------------------------------------------------------
 
+@functools.lru_cache(maxsize=32)
 def load_pack(game):
-    """A game's rule pack (the generic one if it has none), as loaded from JSON."""
-    for name in ([game] if game else []) + ["generic"]:
+    """A game's rule pack (the generic one if it has none), as loaded from JSON. Read once, since the
+    app's packs don't change while it runs: shared, so not to be changed."""
+    for name in ([game] if game and KEY.fullmatch(game) else []) + ["generic"]:
         path = os.path.join(PACKS, f"{name}.json")
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:
@@ -157,7 +163,7 @@ def load_pack(game):
 
 def has_pack(game):
     """Whether the app has a rule pack of its own for a game."""
-    return bool(game) and os.path.exists(os.path.join(PACKS, f"{game}.json"))
+    return bool(game and KEY.fullmatch(game)) and os.path.exists(os.path.join(PACKS, f"{game}.json"))
 
 
 # --- Your rules -----------------------------------------------------------------------------------
@@ -177,11 +183,10 @@ def has_pack(game):
 
 USER_PACKS = None  # The folder of the player's packs; None: none (tests, and before the app sets it).
 LAYER_PARTS = ("rules", "except", "allow")
-_KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
 
 
 def _user_path(key):
-    return os.path.join(USER_PACKS, f"{key}.json") if USER_PACKS and key and _KEY.fullmatch(key) else None
+    return os.path.join(USER_PACKS, f"{key}.json") if USER_PACKS and key and KEY.fullmatch(key) else None
 
 
 def load_user_pack(key):
@@ -191,9 +196,8 @@ def load_user_pack(key):
         return {}
     try:
         with open(path, encoding="utf-8") as f:
-            pack = json.load(f)
-        return pack if isinstance(pack, dict) else {}
-    except (OSError, ValueError) as e:
+            return recording_check.clean_layer(json.load(f))
+    except (OSError, ValueError, RecursionError) as e:
         logger.warning("Couldn't read your input rules %s: %s", path, e)
         return {}
 
@@ -220,7 +224,7 @@ def custom_rule_sets():
     if USER_PACKS and os.path.isdir(USER_PACKS):
         for file in sorted(os.listdir(USER_PACKS)):
             key, extension = os.path.splitext(file)
-            if extension == ".json" and _KEY.fullmatch(key) and not has_pack(key):
+            if extension == ".json" and KEY.fullmatch(key) and not has_pack(key):
                 pack = load_user_pack(key)
                 if pack.get("custom"):
                     found[key] = pack.get("name", key)
@@ -397,7 +401,7 @@ def _build(rules, exceptions, name):
                                   tuple(_steps(s) for s in rule.get("shortcuts", [])),
                                   int(rule.get("max_frames", 0)), int(rule.get("max_step_gap", 0)),
                                   tuple(rule.get("written", ())),
-                                  Charge(**charge) if charge else None))
+                                  Charge(**charge) if charge and len(rule["steps"]) > 1 else None))
         else:
             raise ValueError(f"Unknown rule type {kind!r} ({rule['id']})")
     return InputRules(name=name, strict=False, neutral_is_neutral=neutral, direction_classes=tuple(classes),

@@ -5,9 +5,9 @@ usage: python tools/ui_check/harness.py tools/ui_check/checks/<check>.py [reposi
 A check defines `def steps(h):`, a generator yielding seconds to wait between actions. `h` is this
 Harness: h.app, h.click(x, y), h.drag(...), h.wheel(n), h.key(code, codepoint, modifiers), h.text(s),
 h.shot(name), h.find(text), h.walk_all(), h.log(...) and h.check(label, ok, detail). Coordinates are
-window pixels with y from the TOP (like screenshots). Logs go to shots/log.txt, screenshots to
-shots/<name>.png. Settings come from a fresh harness.ini next to this file each run, so your real
-settings are never touched. The exit code is the number of failed checks.
+window pixels with y from the TOP (like screenshots). Everything goes in shots/<check>/: the log
+(log.txt), screenshots (<name>.png), h.shots for files a check makes, and a fresh harness.ini each run,
+so your real settings are never touched. The exit code is the number of failed checks.
 """
 import logging
 import os
@@ -19,10 +19,12 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 STEPS = os.path.abspath(sys.argv[1])
 WORKTREE = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(os.path.dirname(HERE))
-SHOTS = os.path.join(HERE, "shots")
+# Each check has its own folder, so several can run at once.
+SHOTS = os.path.join(HERE, "shots", os.path.splitext(os.path.basename(STEPS))[0])
 os.makedirs(SHOTS, exist_ok=True)
-if os.path.exists(os.path.join(HERE, "harness.ini")):
-    os.remove(os.path.join(HERE, "harness.ini"))  # Every run starts from the default settings.
+INI = os.path.join(SHOTS, "harness.ini")
+if os.path.exists(INI):
+    os.remove(INI)  # Every run starts from the default settings.
 os.chdir(WORKTREE)
 sys.path.insert(0, WORKTREE)
 sys.path.insert(1, HERE)
@@ -55,6 +57,7 @@ class FakeTouch(MotionEvent):
 class Harness:
     def __init__(self, app):
         self.app = app
+        self.shots = SHOTS
         self.modifiers = set()
         # The app asks Windows for Shift/Ctrl; answer from the harness instead.
         input_list_layout._modifier_held = lambda name: name in self.modifiers
@@ -142,7 +145,7 @@ class _UnhandledErrors(logging.Handler):
 
 class HarnessApp(main.WomboComboApp):
     def get_application_config(self, *args):
-        return os.path.join(HERE, "harness.ini")  # Keep the user's real settings untouched.
+        return INI  # Keep the user's real settings untouched.
 
     def on_start(self):
         super().on_start()
