@@ -7,11 +7,16 @@ use are a Bindings, `current` here: the defaults in ACTIONS, with the player's c
 "keys" setting) on top. Actions name the app method they call; check_actions() verifies those
 methods exist, so renaming one can't silently break its key: the app calls it at startup.
 """
-from pynput import keyboard
+import logging
+import threading
+
+import win32api
 
 from controller import direction_from_axes
 from games import GAMES
 from button_map import full_map
+
+logger = logging.getLogger(__name__)
 
 HOTKEY, SHORTCUT = "hotkey", "shortcut"
 
@@ -148,6 +153,10 @@ class Bindings:
         changes[f"{kind}.{method}"] = name
         return Bindings(changes), moved
 
+    def chords(self, kind):
+        """The keys in use of a kind, each as (modifiers, key)."""
+        return [chord for slot_kind, chord in self._methods if slot_kind == kind]
+
     def method_for(self, kind, name):
         return self._methods.get((kind, _chord(name))) if name else None
 
@@ -200,39 +209,58 @@ def window_shortcut(key, modifiers):
     return current.method_for(SHORTCUT, name) if name else None
 
 
-_MODIFIER_KEYS = {
-    "Ctrl": {keyboard.Key.ctrl, keyboard.Key.ctrl_l, keyboard.Key.ctrl_r},
-    "Shift": {keyboard.Key.shift, keyboard.Key.shift_l, keyboard.Key.shift_r},
-    "Alt": {keyboard.Key.alt, keyboard.Key.alt_l, keyboard.Key.alt_r, keyboard.Key.alt_gr},
-}
+class HotkeyListener:
+    """Calls on_hotkey(method name) for each hotkey pressed (as `current` has them when it's pressed)
+    whatever has focus, from a thread of its own: hand it to the UI thread, don't do the work there.
+
+    It asks Windows whether the hotkeys' own keys are down, and nothing else. The usual way, a
+    system-wide keyboard hook, is handed every key typed in every program: this app has no business
+    seeing those, and it's how a keylogger works, so antivirus is right to be wary of it."""
+
+    INTERVAL = 0.01  # Seconds between looks. A quick tap between two is still seen (see _is_pressed).
+
+    def __init__(self, on_hotkey, key_state=win32api.GetAsyncKeyState):
+        self.on_hotkey, self._key_state = on_hotkey, key_state
+        self._down = {}  # Virtual-key code: whether it was down at the last look.
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="hotkeys", daemon=True)
+
+    def start(self):
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+
+    def _run(self):
+        while not self._stop.wait(self.INTERVAL):
+            try:
+                self.look()
+            except Exception:
+                logger.exception("Looking for hotkeys failed")
+
+    def look(self):
+        """One look at the hotkeys' keys. The modifiers are only asked about when one is pressed."""
+        wanted = {KEYS[key][1] for _, key in current.chords(HOTKEY)}
+        pressed = [vk for vk in sorted(wanted) if self._is_pressed(vk)]
+        self._down = {vk: down for vk, down in self._down.items() if vk in wanted}
+        if pressed:
+            held = [name for name, vk in _MODIFIER_VKS.items() if self._key_state(vk) & 0x8000]
+            for vk in pressed:
+                method = current.method_for(HOTKEY, "+".join(held + [_BY_VK[vk]]))
+                if method:
+                    self.on_hotkey(method)
+
+    def _is_pressed(self, vk):
+        """Whether a key went down since the last look: once, however long it's held."""
+        state = self._key_state(vk)
+        down, tapped = bool(state & 0x8000), bool(state & 1)  # tapped: down at some point since last asked.
+        before = self._down.get(vk)
+        self._down[vk] = down
+        # The first look at a key only learns how it is: it may have been pressed before the app started.
+        return before is False and (down or tapped)
 
 
-def listen_for_hotkeys(on_hotkey):
-    """Starts a system-wide listener that calls on_hotkey(method name) for each hotkey pressed (as
-    `current` has them when it's pressed), from the hook's thread: hand it to the UI thread, don't do
-    the work there. Returns the listener (stop() it on exit)."""
-    held = set()
-
-    # Neither callback may return False: that stops the listener.
-    def on_press(key):
-        for name, modifier_keys in _MODIFIER_KEYS.items():
-            if key in modifier_keys:
-                held.add(key)
-                return
-        vk = key.value.vk if isinstance(key, keyboard.Key) else getattr(key, "vk", None)
-        name = _BY_VK.get(vk)
-        if name:
-            modifiers = [m for m in MODIFIERS if held & _MODIFIER_KEYS[m]]
-            method = current.method_for(HOTKEY, "+".join(modifiers + [name]))
-            if method:
-                on_hotkey(method)
-
-    def on_release(key):
-        held.discard(key)
-
-    listener = keyboard.Listener(on_press=on_press, on_release=on_release)
-    listener.start()
-    return listener
+_MODIFIER_VKS = {"Ctrl": 0x11, "Shift": 0x10, "Alt": 0x12}
 
 
 def keyboard_state(keys_down, action_layout, button_map):

@@ -3,10 +3,9 @@ import threading
 import time
 import unittest
 
-import exports
 import track_file
 from helpers import key_input, state, track
-from jobs import Jobs
+from jobs import Jobs, on_ui
 from playalong import PlayalongController
 
 
@@ -31,7 +30,7 @@ class JobQueue(unittest.TestCase):
 
         def save(progress):
             saved.append(True)
-            exports._on_ui(lambda: None, progress)
+            on_ui(lambda: None, progress)
 
         self.jobs.run("Saving", save, "Saved", must_finish=True)
         began = time.monotonic()

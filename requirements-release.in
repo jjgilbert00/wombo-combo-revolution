@@ -1,0 +1,4 @@
+# What a release is built from: the app's requirements and the packager. After changing either:
+#   uv pip compile requirements-release.in -o requirements-release.txt --generate-hashes --python-version 3.10 --python-platform windows
+-r requirements.txt
+pyinstaller==6.22.3

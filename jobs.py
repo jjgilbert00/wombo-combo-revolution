@@ -2,7 +2,11 @@
 video, saving, exporting. Its label and progress show in the status bar.
 """
 import logging
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
+
+from kivy.clock import Clock
 
 logger = logging.getLogger(__name__)
 
@@ -61,3 +65,27 @@ class Jobs:
             if not must_finish:
                 future.cancel()
         self._pool.shutdown(wait=True)
+
+
+def on_ui(make, progress):
+    """From a job: runs make() on the UI thread (widgets are made there) and returns its result. Gives
+    up (progress raises JobStopped) if the app is closing: the UI thread is then waiting for the job."""
+    done, result = threading.Event(), {}
+
+    def run(dt):
+        try:
+            result["value"] = make()
+        except Exception as e:
+            result["error"] = e
+        finally:
+            done.set()
+
+    Clock.schedule_once(run)
+    give_up = time.monotonic() + 30
+    while not done.wait(0.05):
+        progress(0)
+        if time.monotonic() > give_up:
+            raise RuntimeError("the window stopped responding")
+    if "error" in result:
+        raise result["error"]
+    return result["value"]

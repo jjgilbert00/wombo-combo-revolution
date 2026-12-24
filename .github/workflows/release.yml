@@ -1,0 +1,84 @@
+# Builds the Windows app from this repository, so anyone can see what a download was made from.
+#
+# Every pull request and push to main: tests, builds and scans it. A tag (v0.2.0) also drafts a release
+# with the zip, its checksum, and a signed statement from GitHub that this workflow built it from that
+# commit (`gh attestation verify`, see docs/SAFETY.md). Someone still has to look at the draft and publish it.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    name: Test, build and scan
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - name: Check the tag is the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: python -c "import os, version; assert os.environ['GITHUB_REF_NAME'] == 'v' + version.VERSION, version.VERSION"
+      - name: Install exactly the packages listed, checked against their hashes
+        run: |
+          python -m pip install --require-hashes --only-binary :all: -r requirements-release.txt
+      - name: Static checks and unit tests
+        timeout-minutes: 5 # They take seconds; one that opened a window would wait for ever here.
+        run: python tools/check_all.py --unit
+      - name: Build
+        timeout-minutes: 10
+        run: python build.py
+      - name: Update Microsoft Defender
+        shell: pwsh
+        run: '& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate; Get-MpComputerStatus | Format-List AMProductVersion, AntivirusSignatureVersion, AntivirusSignatureLastUpdated'
+      - name: Scan it
+        run: python tools/scan_release.py --prove
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: WomboCombo-windows
+          path: |
+            dist/WomboCombo-windows.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  release:
+    name: Draft the release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # To draft the release.
+      id-token: write # To sign the statement of where the zip came from...
+      attestations: write # ...and to publish that.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: WomboCombo-windows
+      - run: sha256sum --check SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: WomboCombo-windows.zip
+      - name: Draft it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" WomboCombo-windows.zip SHA256SUMS.txt --draft --verify-tag \
+            --title "Wombo Combo ${GITHUB_REF_NAME#v}" --generate-notes \
+            --notes "Unzip it and run WomboCombo.exe. Built and scanned by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). To check your download: [Is it safe?]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/SAFETY.md)"

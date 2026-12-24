@@ -248,9 +248,10 @@ class WomboComboApp(App):
             # Creating the capture device takes ~100 ms; do it now rather than when recording starts.
             prepare_capture(self.settings.display)
 
-        # Hotkeys work while the game has focus. The listener runs inside a system-wide keyboard hook,
-        # so it only hands the call to the UI thread.
-        self.listener = keys.listen_for_hotkeys(lambda method: Clock.schedule_once(lambda dt: self._on_hotkey(method)))
+        # Hotkeys work while the game has focus. They're noticed on a thread of their own, which only
+        # hands the call to the UI thread.
+        self.listener = keys.HotkeyListener(lambda method: Clock.schedule_once(lambda dt: self._on_hotkey(method)))
+        self.listener.start()
         Window.bind(on_key_down=self.on_key_down)
         Window.bind(on_request_close=lambda *args: not self._keep_unsaved_work("quitting"))
         Window.bind(on_drop_file=lambda window, filename, *args: self.open_track(filename.decode("utf-8")))

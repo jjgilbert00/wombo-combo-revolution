@@ -75,6 +75,7 @@ copy that's already running if there is one. Calls to the hub are made on a thre
 | `jobs.py` | Saves and exports, one at a time off the UI thread; saves finish even as the app closes |
 | `exports.py` | Writing the overlay and input videos |
 | `settings.py` | Every setting with its default and type, and the Settings dialog's contents |
+| `version.py` | The version, for the exe's details and releases |
 | `keys.py` | Every action's keys (hotkeys and window shortcuts, which the player can change) and playing on the keyboard |
 | `overlay.py` | Overlay mode's window: on top, opacity, see-through, fitting, putting it back |
 | `guidance.py` | What the card, hint line and status bar say |

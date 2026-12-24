@@ -24,6 +24,9 @@ Download the latest release's `WomboCombo-windows.zip`, unzip it anywhere with a
 (Downloads or the desktop are fine) and run `WomboCombo.exe`. No Python needed. The first time, it
 opens a ten-second warm-up.
 
+[Is it safe?](docs/SAFETY.md) What it does on your computer, how to check your download, and what Windows'
+warning means.
+
 ## Running from source
 
 Windows, Python 3.10:
@@ -42,4 +45,4 @@ Demos in game also need `vgamepad` (`pip install vgamepad`), which installs the 
   shows the keys.
 - [Developing](docs/DEVELOPING.md): where things live in the code, and how to check changes
   (`python tools/check_all.py`).
-- [Building a release](docs/BUILDING.md).
+- [Building a release](docs/BUILDING.md) and [Is it safe?](docs/SAFETY.md).

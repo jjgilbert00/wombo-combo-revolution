@@ -16,7 +16,7 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 CODEC_ARGS = {
     ("libx264", "capture"): ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "18"],
     ("libx264", "export"): ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"],
-    # p1-p7 presets need ffmpeg 4.3+ (imageio-ffmpeg 0.5.1 bundles 4.2, which current drivers reject).
+    # p1-p7 presets need ffmpeg 4.3+.
     ("h264_nvenc", "capture"): ["-c:v", "h264_nvenc", "-preset", "p2", "-rc", "vbr", "-cq", "19", "-b:v", "0"],
     ("h264_nvenc", "export"): ["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "21", "-b:v", "0"],
 }
