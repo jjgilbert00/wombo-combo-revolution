@@ -32,8 +32,9 @@ position, like an Xbox pad's (Cross is A, Square X, L1 LB and so on).
 1. Download **WomboCombo-windows.zip** and unzip it anywhere.
 2. Run **WomboCombo.exe**. Nothing else to install.
 
-(Windows may warn that the app is from an unknown publisher, since it isn't signed: choose
-*More info > Run anyway*. To run from source instead: `pip install -r requirements.txt`, then
+(Windows may warn that the app is from an unknown publisher, since it isn't signed.
+[Is it safe?](SAFETY.md) says how to check your download is the real one, and what the app does on your
+computer. Then choose *More info > Run anyway*. To run from source instead: `pip install -r requirements.txt`, then
 `python main.py`. To build the download yourself, see [BUILDING.md](BUILDING.md).)
 
 **The first time it starts,** the app opens a short warm-up (light, medium and heavy punch, then a
@@ -640,6 +641,7 @@ on the keyboard; as shortcuts, they work when you aren't.
 
 ## Troubleshooting
 
+- **Windows or your antivirus warns about the app.** See [Is it safe?](SAFETY.md).
 - **"No controller" in the status bar.** Plug the controller in; the app checks every second. If
   you have several, pick one in *Settings > Controller*.
 - **A controller's buttons come out wrong.** One listed as *(joystick: buttons may need remapping)*

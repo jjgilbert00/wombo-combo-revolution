@@ -131,6 +131,28 @@ class Keys(unittest.TestCase):
         self.assertIsNone(keys.key_name(273, []))  # The arrows play the game.
         self.assertIsNone(keys.key_name(115, ["meta"]))  # Win+S is Windows' own.
 
+    def test_hotkeys_are_noticed_without_seeing_any_other_key(self):
+        states, asked, called = {}, [], []
+
+        def key_state(vk):
+            asked.append(vk)
+            return states.get(vk, 0)
+
+        listener = keys.HotkeyListener(called.append, key_state)
+        F6, SHIFT = 0x75, 0x10
+        states[0x74] = 1 | 0x8000  # F5, already down when the app starts.
+        for state, expected in (({}, []), ({F6: 0x8000 | 1}, ["play"]), ({F6: 0x8000}, []),  # Once while held.
+                                ({F6: 1}, []), ({F6: 1}, ["play"]),  # A tap between two looks.
+                                ({}, []), ({F6: 0x8000, SHIFT: 0x8000}, ["demo_recording"]), ({}, []),
+                                ({F6: 0x8000, 0x11: 0x8000}, [])):  # Ctrl+F6 isn't one.
+            states.pop(F6, None), states.pop(SHIFT, None), called.clear()
+            states.update(state)
+            listener.look()
+            self.assertEqual(called, expected, state)
+        hotkeys = {keys.KEYS[name.split("+")[-1]][1] for (kind, _), name in keys.Bindings().keys.items()
+                   if kind == keys.HOTKEY and name}
+        self.assertEqual(set(asked) - {0x10, 0x11, 0x12}, hotkeys)
+
     def test_hotkeys_need_an_f_key_ctrl_or_alt(self):
         self.assertEqual(keys.problem(keys.HOTKEY, "Ctrl+P"), "")
         self.assertEqual(keys.problem(keys.HOTKEY, "Shift+F9"), "")
