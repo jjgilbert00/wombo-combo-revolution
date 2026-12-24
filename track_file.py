@@ -12,10 +12,15 @@
      "character": "ryu",                  # for the game's input rules (rule_packs/)
      "input_rules": {"strict": true,      # graded literally, not by the game's rules
                      "rules": [...], "except": [...], "allow": [...],   # the recording's own changes
-                     "pack": "my-game", "pack_data": {...}}}           # a custom rule set, and a copy
+                     "pack": "my-game", "pack_data": {...}},           # a custom rule set, and a copy
+     "recorded_side": "left" or "right"}  # the side of the screen it was recorded from
 
-Only "inputs" is required; empty parts are left out. Version 1 files are the same without
-"version"; the oldest saves are a bare list of frames. load() reads all of them.
+Directions are numpad notation as if the character faces right (6 is forward), whichever side the
+recording was made from (see facing.py): "recorded_side" says which that was, for whoever watches its
+video. A file without it was saved before the app knew sides, so one recorded from the right side
+reads mirrored until it's flipped (Edit > Flip sides). Only "inputs" is required; empty parts are left
+out. Version 1 files are the same without "version"; the oldest saves are a bare list of frames.
+load() reads all of them.
 
 Reading and writing the file happens here and only here.
 """
@@ -25,7 +30,7 @@ from sampler import FPS
 
 VERSION = 2
 PARTS = ("attempt", "notes", "key_inputs", "saved_attempts", "button_map", "game", "action_layout", "character",
-         "input_rules")
+         "input_rules", "recorded_side")
 
 
 class TrackFileError(ValueError):

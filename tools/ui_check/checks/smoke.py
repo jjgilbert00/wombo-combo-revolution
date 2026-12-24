@@ -124,6 +124,19 @@ def steps(h):
     h.check("Strict input rules grades literally", c.get_input_rules()[2].strict)
     h.app.toggle_strict_rules(); yield 0.1
     yield from input_rules_steps(h, c)
+    # Playing from the right side: switching sides is saved, set on the controller, and said in the
+    # status bar; a recording made from the right side can be flipped round.
+    h.app.toggle_side(); yield 0.3
+    h.check("Switch sides puts you on the right, mirrored",
+            h.app.settings.side == "right" and "Right side" in h.app.status_bar.status.text,
+            h.app.status_bar.status.text[-60:])
+    h.app.toggle_side(); yield 0.1
+    before = [s["direction"] for s in h.app.playalong_controller.get_input_track()]
+    h.app.flip_recording(); yield 0.2
+    after = [s["direction"] for s in h.app.playalong_controller.get_input_track()]
+    h.check("Flip sides mirrors the recording", after == [{4: 6, 6: 4, 1: 3, 3: 1, 7: 9, 9: 7}.get(d, d) for d in before]
+            and h.app.unsaved_edits)
+    h.app.flip_recording(); yield 0.2
     # Hovering over a lane's name shows what the lane is.
     from kivy.core.window import Window
     from layouts.ui_kit import Tooltip
