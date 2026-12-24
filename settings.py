@@ -110,7 +110,7 @@ def dialog_columns(app, readers, displays, games):
             "lookahead", lambda: app.input_list_layout.set_lookahead(settings.lookahead)),
         row("Your side", "pick", [(name, side) for side, name in SIDE_NAMES.items()], "side", app.apply_side),
         row("Lead-in", "step", [("Off", "0"), ("0.5 s", "30"), ("1 s", "60"), ("2 s", "120")],
-            "lead_in", lambda: setattr(app.playalong_controller, "lead_in", settings.lead_in)),
+            "lead_in", lambda: app.playalong_controller.set_lead_in(settings.lead_in)),
         row("Recent attempts shown", "step", [(str(n), str(n)) for n in (0, 1, 2, 3, 5, 8, 10, 15, 20)],
             "recent_attempts", lambda: app.playalong_controller.set_history_count(settings.recent_attempts)),
     ]

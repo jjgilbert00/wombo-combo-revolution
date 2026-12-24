@@ -135,9 +135,9 @@ def status_text(app):
             parts.append(markup("Unsaved", theme.WARNING))
     else:
         parts.append("No track")
-    if app.job_label:
-        progress = f" {int(app.job_progress * 100)}%" if app.job_progress is not None else "..."
-        parts.append(f"{app.job_label}{progress}")
+    job, progress = app.jobs.label, app.jobs.progress
+    if job:
+        parts.append(f"{job} {int(progress * 100)}%" if progress is not None else f"{job}...")
     if app.selection:
         start, end = app.selection
         span = f"frame {start}" if start == end else f"frames {start}-{end} ({end - start + 1}f)"

@@ -694,8 +694,11 @@ class PlayalongController(PlayalongViews):
 
     def set_input_track(self, input_track, attempt=None, notes=None, key_inputs=None, saved_attempts=None,
                         button_map=None, recorded_side=None):
+        """Replaces the track, and everything made for the old one: its rules too, which are set after
+        this (set_input_rules, set_rule_changes)."""
         self.set_button_map(button_map or {})
         with self._lock:
+            self._forget_rules()
             self._recorded_side = recorded_side if recorded_side in (LEFT, RIGHT) else None
             self._running_state = RunningState.STOPPED
             self._input_track = list(input_track)
@@ -707,6 +710,10 @@ class PlayalongController(PlayalongViews):
             self._set_saved(saved_attempts or [])
             self._fit_notes(notes or [])
             self._fit_key_inputs(key_inputs or [])
+
+    def _forget_rules(self):
+        self._character, self._strict_rules, self._rule_changes = None, False, {}
+        self._resolve_rules()
 
     def clear_track(self):
         self.set_input_track([])
@@ -722,6 +729,7 @@ class PlayalongController(PlayalongViews):
             self._runs = []
             self._saved = []
             self._notes = []
+            self._forget_rules()  # The last recording's character and changes aren't this one's.
             self._button_map, self._from_player = {}, {}  # A new take is in the player's own buttons.
             self._recorded_side = RIGHT if self._mirrored else LEFT
             self._running_state = RunningState.RECORDING

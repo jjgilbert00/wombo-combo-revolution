@@ -40,6 +40,13 @@ class TrackFileError(ValueError):
     """The file isn't a recording this app can read."""
 
 
+def base_name(path):
+    """A recording's path without its extension. Only .json and .mp4 are extensions: names are often
+    notation ("st.MP, cr.MP, MK Tatsumaki"), whose dots are part of the name."""
+    base, extension = os.path.splitext(path)
+    return base if extension.lower() in (".json", ".mp4") else path
+
+
 def parse(raw):
     """The recording in a file's contents (str or bytes), as a dict with "inputs" and whichever parts it
     has, all checked. Raises TrackFileError if it isn't a recording."""

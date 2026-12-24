@@ -21,7 +21,7 @@ def frames_in(path):
 
 
 def wait_for_jobs(h):
-    while h.app.job_label is not None or h.app.jobs._work_queue.qsize():
+    while h.app.jobs.busy():
         yield 0.2
     yield 0.5
 
