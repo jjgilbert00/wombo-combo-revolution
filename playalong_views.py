@@ -11,7 +11,7 @@ import time
 from collections import namedtuple
 
 from controller import get_neutral_controller_state
-from games import GAMES, normal_window, to_actions
+from games import GAMES, normal_window, to_actions, together_window
 from button_map import map_key, map_key_input, map_state
 from input_list import LIST_BUTTON_ORDER, input_key, match_runs, runs_in_range
 from key_inputs import best_hold, describe, grade_all
@@ -20,12 +20,13 @@ from playalong_state import RunningState
 
 PLAYALONG_FRAMELENGTH = 120
 UPCOMING_LOOKAHEAD = 10 * FPS  # How far ahead the up-next panel looks for inputs.
+HELD_LOOKBACK = 2 * FPS  # How far back to look for when buttons held together went down.
 
 ListSnapshot = namedtuple(
     "ListSnapshot",
     "live_state frame recording target_runs attempt_runs match_runs notes key_inputs history live_key judgements "
-    "last_pass position playing upcoming",
-    defaults=(0.0, False, ()),
+    "last_pass position playing upcoming game",  # game: whose actions the runs show; None: buttons.
+    defaults=(0.0, False, (), None),
 )
 # One earlier attempt in the input list: its label, its key input grades as (start, end, grade, offset),
 # when the track has no key inputs its per-frame match runs instead, and whether it's a saved attempt.
@@ -60,7 +61,8 @@ class PlayalongViews:
             progress = min(1.0, max(0.0, (time.perf_counter() - self._last_tick) * FPS)) if moving else 0.0
             return snapshot._replace(position=snapshot.frame + progress,
                                      playing=self._running_state == RunningState.PLAYING,
-                                     upcoming=self._upcoming(snapshot.frame))
+                                     upcoming=self._upcoming(snapshot.frame),
+                                     game=self._game if self._actions_on() else None)
 
     def _upcoming(self, frame, count=3):
         """The next inputs to make from this frame, as (notation, start, end): the key inputs not yet
@@ -127,16 +129,37 @@ class PlayalongViews:
     def _actions_on(self):
         return self._show_actions and self._game in GAMES
 
-    def _shown_key(self, key, track=None, start=0):
-        """A run's (direction, buttons) as shown: the game's actions, or the player's buttons."""
+    def _shown_key(self, key, track=None, start=0, with_context=True):
+        """A run's (direction, buttons) as shown: the game's actions, or the player's buttons. track and
+        start are where the run is, if it's in one; with_context, the inputs before it count too."""
         if not self._actions_on():
             return map_key(key, self._button_map)
         direction, pressed = key
-        actions = to_actions(self._game, self._action_layout, pressed)
+        apart = together_window(self._game)
+
+        def together(buttons):
+            return not apart or (track is not None and self._went_down_together(track, start, buttons, apart))
+
+        actions = to_actions(self._game, self._action_layout, pressed, together=together)
         window = normal_window(self._game)
-        if window and track is not None and actions != to_actions(self._game, self._action_layout, pressed, True):
-            actions = to_actions(self._game, self._action_layout, pressed, self._normal_before(track, start, window))
+        if (window and with_context and track is not None
+                and actions != to_actions(self._game, self._action_layout, pressed, True, together)):
+            actions = to_actions(self._game, self._action_layout, pressed, self._normal_before(track, start, window),
+                                 together)
         return direction, tuple(actions)
+
+    @staticmethod
+    def _went_down_together(track, frame, buttons, window):
+        """Whether buttons all down on this frame went down within window frames of each other."""
+        def down(f, button):
+            return f >= 0 and track[f] is not None and track[f][button]
+
+        first = frame  # The first frame they were all down.
+        while all(down(first - 1, b) for b in buttons):
+            first -= 1
+            if frame - first >= HELD_LOOKBACK:
+                return True  # Held this long, it's a hold of both (a run), not one move rolling into the next.
+        return not any(all(down(f, b) for f in range(first - 1 - window, first)) for b in buttons)
 
     def _normal_before(self, track, frame, window):
         """Whether a normal attack (one of the game's single actions) was newly pressed in the frames
@@ -150,7 +173,7 @@ class PlayalongViews:
         return False
 
     def _shown_runs(self, track, lo, hi, with_context=True):
-        return [(start, length, self._shown_key(key, track if with_context else None, start))
+        return [(start, length, self._shown_key(key, track, start, with_context))
                 for start, length, key in runs_in_range(track, lo, hi)]
 
     def _shown_key_input(self, key_input):
@@ -162,7 +185,11 @@ class PlayalongViews:
         """The player's live input as shown: their own buttons, or as the game's actions."""
         if not self._actions_on():
             return input_key(self._live_state)
-        return self._shown_key(input_key(map_state(self._live_state, self._from_player)))
+        live = input_key(map_state(self._live_state, self._from_player))
+        # What it's compared with has its combinations worked out from the frames before, so this has too.
+        track = ([map_state(state, self._from_player) for state in self._live_track]
+                 if len(live[1]) > 1 and together_window(self._game) else None)
+        return self._shown_key(live, track, len(track) - 1 if track else 0, with_context=False)
 
     def _grades(self, run):
         """The run's key input grades, cached until the key inputs or target change."""

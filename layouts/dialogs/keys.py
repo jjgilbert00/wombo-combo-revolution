@@ -7,6 +7,7 @@ from kivy.uix.widget import Widget
 
 import keys
 import theme
+from games import GAMES
 from layouts.ui_kit import (
     DIM_TEXT_COLOR, FONT_SIZE, PANEL_COLOR, TEXT_COLOR, Dialog, button, confirm_button, paint_background,
     section_title
@@ -16,7 +17,8 @@ KIND_NAMES = {keys.HOTKEY: "hotkey", keys.SHORTCUT: "shortcut"}
 NO_KEY = "-"
 # Kivy's codes for Shift, Ctrl, Alt and the Windows keys: pressed on their own, they wait for the key.
 MODIFIER_CODES = range(303, 314)
-GAME_LETTERS = {"W", "A", "S", "D", "U", "I", "O", "J", "K", "L"}
+# Letters that play while practising on the keyboard, in at least one game (games.py).
+GAME_LETTERS = {"W", "A", "S", "D"} | {key.upper() for game in GAMES.values() for key in game["keys"]}
 
 
 class KeysPopup(Dialog):
@@ -160,7 +162,7 @@ class KeysPopup(Dialog):
         if moved:
             message += f" It was the {KIND_NAMES[moved[0]]} for [b]{keys.DESCRIPTIONS[moved[1]]}[/b], which has none now."
         if kind == keys.SHORTCUT and name in GAME_LETTERS:
-            message += f" While you practise on the keyboard, {name} plays instead."
+            message += f" While you practise on the keyboard, {name} plays instead in the games that use it."
         self._show_message(message)
         self.on_change(self.bindings)
 

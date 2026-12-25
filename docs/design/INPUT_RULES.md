@@ -3,8 +3,9 @@
 Status: built so far: the engine (`input_rules.py`), the generic pack, the SF6 pack for Classic
 controls (every character's command normals, motions and charge timings), and the player's own
 rules: *Edit > Input rules...* (rule edits for the recording, the game or a character, custom rule
-sets for games without a pack) and the key input editor's *Accepts* (one input's own leniency). Not
-yet: SF6 Modern controls, the other games' packs, hub-hosted packs, side-switch markers and the
+sets for games without a pack) and the key input editor's *Accepts* (one input's own leniency).
+Marvel Tokon: Fighting Souls and 2XKO have packs with their characters, and only the generic rules until
+theirs are documented or measured. Not yet: SF6 Modern controls, the other games' packs, hub-hosted packs, side-switch markers and the
 calibration mode.
 
 ## The problem

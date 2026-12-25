@@ -15,8 +15,10 @@ press them as they arrive, and it shows exactly how early or late you were.
 - **Videos**: export the inputs on their own, or drawn over the recording's video.
 - **Wombo Combo Hub**: find combos other players shared, open them ready to practise, and share your
   own (**Ctrl+H**, or the Hub menu).
-- Notes, button remapping per recording, customisable keys, Street Fighter 6 actions (Drive Impact, Drive Parry...),
-  sample combos, and keyboard play when there's no controller.
+- **Game actions** for Street Fighter 6, Marvel Tokon: Fighting Souls and 2XKO: what each input does in the
+  game (a Drive Impact, a Quick Skill, a handshake Tag) instead of which button it was.
+- Notes, button remapping per recording, customisable keys, sample combos, and keyboard play when there's no
+  controller.
 
 ## Getting it
 

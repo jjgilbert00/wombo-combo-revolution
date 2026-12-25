@@ -13,7 +13,7 @@ import threading
 import win32api
 
 from controller import direction_from_axes
-from games import GAMES
+from games import GAMES, keyboard
 from button_map import full_map
 
 logger = logging.getLogger(__name__)
@@ -69,15 +69,21 @@ _BY_KIVY = {kivy_code: name for name, (kivy_code, _) in KEYS.items()}
 _BY_VK = {vk: name for name, (_, vk) in KEYS.items()}
 MODIFIERS = ("Ctrl", "Shift", "Alt")
 
-# Playing without a controller: SF6's PC keyboard layout. Key codes are Kivy's.
-GAME_KEYS = {
+# Playing without a controller: these always move, and each game says which other keys are its buttons
+# (games.py). Key codes are Kivy's, and a letter's or a punctuation mark's is its character's.
+MOVE_KEYS = {
     273: "up", 274: "down", 275: "right", 276: "left",
     ord("w"): "up", ord("s"): "down", ord("d"): "right", ord("a"): "left",
-    ord("u"): "u", ord("i"): "i", ord("o"): "o", ord("j"): "j", ord("k"): "k", ord("l"): "l",
 }
 ARROW_KEYS = (273, 274, 275, 276)  # These always play; the letters only while practising.
-KEY_ACTIONS = {"u": "LP", "i": "MP", "o": "HP", "j": "LK", "k": "MK", "l": "HK"}
 LOCKS = ("numlock", "capslock", "scrolllock")  # Come through as modifiers, but aren't keys held down.
+
+
+def game_key(key, game):
+    """What a key plays in a game: a direction ("up"), one of its buttons' keys ("u"), or None."""
+    if key in MOVE_KEYS:
+        return MOVE_KEYS[key]
+    return next((name for name in keyboard(game)[0] if ord(name) == key), None)
 
 
 def key_name(key, modifiers):
@@ -263,17 +269,17 @@ class HotkeyListener:
 _MODIFIER_VKS = {"Ctrl": 0x11, "Shift": 0x10, "Alt": 0x12}
 
 
-def keyboard_state(keys_down, action_layout, button_map):
+def keyboard_state(keys_down, action_layout, button_map, game="sf6"):
     """The game keys held, as a controller state in the player's buttons (None if none are)."""
     if not keys_down:
         return None
     x = ("right" in keys_down) - ("left" in keys_down)
     y = ("up" in keys_down) - ("down" in keys_down)
     state = {"direction": direction_from_axes(x, y)}
-    layout = action_layout or GAMES["sf6"]["default_layout"]
+    layout = action_layout or (GAMES.get(game) or GAMES["sf6"])["default_layout"]
     by_action = {action: recorded for recorded, action in layout.items()}
     mapping = full_map(button_map)
-    for key, action in KEY_ACTIONS.items():
+    for key, action in keyboard(game)[0].items():
         if key in keys_down and action in by_action:
             state[mapping[by_action[action]]] = 1  # The recorded button, then the player's for it.
     return state

@@ -1,5 +1,6 @@
 import threading
 import time
+from collections import deque
 
 from controller import get_neutral_controller_state
 from facing import LEFT, RIGHT, mirror_key_input, mirror_state, mirror_track
@@ -10,7 +11,7 @@ from key_inputs import (
     GRADE_REACH, HIT, MISS, PENDING, describe, explain, grade_all, grade_one, normalized, played_on, reach_back, result,
 )
 from playalong_state import PlayalongStatus, RunningState
-from playalong_views import PlayalongViews
+from playalong_views import HELD_LOOKBACK, PlayalongViews
 
 MAX_RUNS = 50  # Recent attempts kept in memory.
 
@@ -65,6 +66,8 @@ class PlayalongController(PlayalongViews):
         self._current_frame = 0
         self._loop = False
         self._live_state = get_neutral_controller_state()
+        # The last couple of seconds of it, to tell buttons pressed together from ones held in turn.
+        self._live_track = deque(maxlen=HELD_LOOKBACK + 10)
         # Called with the tick count after each recorded frame (e.g. to grab a matching video frame).
         self._frame_sink = None
         self._filled_frames = 0  # Recorded frames that repeat the previous one because the sampler ran late.
@@ -244,6 +247,7 @@ class PlayalongController(PlayalongViews):
             if mirrored:
                 controller_state = mirror_state(controller_state)
             self._live_state = controller_state
+            self._live_track.extend([controller_state] * min(ticks, self._live_track.maxlen))
             self._last_tick = time.perf_counter()
             if self._running_state == RunningState.PLAYING and self._demo:
                 demo_output = self._demo["output"]

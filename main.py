@@ -285,13 +285,17 @@ class WomboComboApp(App):
     def keyboard_state(self):
         """The keyboard as a controller (called from the sampler thread), in the player's buttons."""
         controller = self.playalong_controller
-        return keys.keyboard_state(self.keys_down, controller.get_game()[1], controller.get_button_map())
+        game, layout = controller.get_game()
+        return keys.keyboard_state(self.keys_down, layout, controller.get_button_map(), game)
+
+    def _game_key(self, key):
+        return keys.game_key(key, self.playalong_controller.get_game()[0])
 
     def _release_keys(self):
         self.keys_down = frozenset()
 
     def on_key_up(self, window, key, scancode):
-        name = keys.GAME_KEYS.get(key)
+        name = self._game_key(key)
         if name:
             self.keys_down = self.keys_down - {name}
 
@@ -301,7 +305,7 @@ class WomboComboApp(App):
         if any(isinstance(child, ModalView) for child in Window.children):
             return False  # A popup is open; let it have the keys.
         held = [modifier for modifier in modifiers if modifier not in keys.LOCKS]
-        name = keys.GAME_KEYS.get(key)
+        name = self._game_key(key)
         if name and not held:
             self.keys_down = self.keys_down | {name}
             # The arrows always play. While practising the letters do too; when paused, they're shortcuts.
@@ -1201,7 +1205,7 @@ class WomboComboApp(App):
         # A game the app has no profile for still goes back into the file: the hub knows it.
         self.other_game = (game, action_layout) if game and game not in GAMES else None
         self.playalong_controller.set_game(game, action_layout)
-        self.input_list_layout.textures.buttons.game = game
+        self._release_keys()  # Another game's keys may be other buttons.
         if mark_edited:
             self.unsaved_edits = True
 

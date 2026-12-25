@@ -13,7 +13,7 @@ from kivy.uix.stencilview import StencilView
 from images import get_standard_button_icon
 from glyphs import draw_direction_glyph
 from input_list import LIST_BUTTON_ORDER
-from games import GAMES, draw_action_icon
+from games import draw_action_icon
 from key_inputs import EARLY, LATE, PENDING, describe
 from layouts.drawing import texture_of
 from layouts.feedback import Feedback
@@ -300,19 +300,22 @@ class _Pool:
         self.used = 0
 
 
-class _ButtonTextures(dict):
-    """Controller button icons, plus game action icons drawn the first time each is needed."""
+class _ButtonTextures:
+    """The icon for each name in a run: a controller button, or a game's action (drawn the first time
+    it's needed). Which one is up to game: names aren't enough, since "A" is a button on the controller
+    and an action in Marvel Tokon, and two games' "L" are different colours."""
 
     def __init__(self, icons, font):
-        super().__init__(icons)
-        self.font = font
-        self.game = "sf6"  # Whose actions to draw; set by the layout's owner.
+        self.icons, self.font = icons, font
+        self.actions = {}  # {(game, name): texture}
+        self.game = None  # Whose actions the names are, as the snapshot being drawn says. None: buttons.
 
-    def __missing__(self, name):
-        game = self.game if self.game in GAMES else next(iter(GAMES))
-        texture = texture_of(draw_action_icon(game, name, ICON_PIXELS, self.font))
-        self[name] = texture
-        return texture
+    def __getitem__(self, name):
+        if self.game is None:
+            return self.icons[name]
+        if (self.game, name) not in self.actions:
+            self.actions[self.game, name] = texture_of(draw_action_icon(self.game, name, ICON_PIXELS, self.font))
+        return self.actions[self.game, name]
 
 
 class _Textures:
@@ -1045,6 +1048,7 @@ class InputListLayout(StencilView):
             edge.size = (dp(2), top - bottom)
 
     def update_state(self, snapshot):
+        self.textures.buttons.game = snapshot.game
         self._frame = snapshot.position
         self._history = [row for row in snapshot.history if ("saved" if row.saved else "recent") in self.lanes_shown]
         lanes, bottom = self._lanes()
