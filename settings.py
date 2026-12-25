@@ -35,6 +35,7 @@ DEFAULTS = {
     "show_actions": (True, "Show a game's actions (a medium punch, a Drive Impact) instead of buttons."),
     "show_next": (True, "The up-next panel left of the hit line."),
     "default_game": ("sf6", "Game for new recordings, and old ones that don't say."),
+    "my_controls": ("", "The player's own button for each action, per game: sf6:X=LP,Y=MP (see my_controls.py)."),
     "first_run": (True, "Opens the warm-up the first time the app starts."),
     "lanes": ("meter,target,keys,attempt,saved,recent", "Input list lanes shown, comma-separated."),
     "recent": ("", "Recently opened recordings (.json paths), newest first, separated by |."),

@@ -14,17 +14,19 @@ from layouts.ui_kit import (
 class ButtonMapPopup(Dialog):
     """Maps each recorded button to one of the player's. Picking a button that another recorded
     button already uses swaps the two, so the map stays one-to-one. Changes apply at once through
-    on_change(mapping); used is how many times each recorded button is pressed in the recording."""
+    on_change(mapping); used is how many times each recorded button is pressed in the recording, and
+    mine the full map to the player's own controls (My controls), or None if there's none."""
 
     ROW_HEIGHT = dp(36)
 
-    def __init__(self, mapping, used, on_change, icon=None, **kwargs):
+    def __init__(self, mapping, used, on_change, icon=None, mine=None, **kwargs):
         from images import get_standard_button_icon
         icon = icon or (lambda name: get_standard_button_icon("XGamepad", "Alt", name))
-        super().__init__(size_hint=(None, None), size=(dp(520), dp(150) + self.ROW_HEIGHT * len(mapping)),
+        super().__init__(size_hint=(None, None), size=(dp(520), dp(136) + (self.ROW_HEIGHT + dp(6)) * len(mapping)),
                          background="", background_color=(0, 0, 0, 0.5), **kwargs)
         self.mapping = dict(mapping)
         self.on_change = on_change
+        self.mine = mine
         self.spinners = {}
         self._updating = False
         panel = BoxLayout(orientation="vertical", padding=dp(16), spacing=dp(6))
@@ -54,6 +56,8 @@ class ButtonMapPopup(Dialog):
             panel.add_widget(row)
         actions = BoxLayout(size_hint_y=None, height=dp(32), spacing=dp(8))
         actions.add_widget(button("Reset to recorded", self._reset))
+        if mine:
+            actions.add_widget(button("My controls", self._use_mine))
         actions.add_widget(Widget())
         actions.add_widget(button("Done", self.dismiss, "primary"))
         panel.add_widget(actions)
@@ -69,6 +73,10 @@ class ButtonMapPopup(Dialog):
 
     def _reset(self):
         self.mapping = {button: button for button in self.mapping}
+        self._apply()
+
+    def _use_mine(self):
+        self.mapping = dict(self.mine)
         self._apply()
 
     def _apply(self):

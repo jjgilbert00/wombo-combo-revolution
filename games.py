@@ -120,6 +120,23 @@ GAMES = {
 }
 
 
+# What the actions shown by a short name are called, where that isn't plain.
+ACTION_NAMES = {
+    "sf6": {"LP": "Light Punch", "MP": "Medium Punch", "HP": "Heavy Punch", "LK": "Light Kick", "MK": "Medium Kick",
+            "HK": "Heavy Kick", "L": "Light", "M": "Medium", "H": "Heavy", "SP": "Special", "AUTO": "Assist",
+            "DP": "Drive Parry", "DI": "Drive Impact", "THR": "Throw"},
+    "marvel-tokon": {"L": "Light", "M": "Medium", "H": "Heavy", "U": "Unique", "A": "Assemble", "QS": "Quick Skill",
+                     "DASH": "Dash", "SWAP": "Swap"},
+    "2xko": {"L": "Light", "M": "Medium", "H": "Heavy", "S1": "Special 1", "S2": "Special 2", "T": "Tag",
+             "DASH": "Dash", "PARRY": "Parry"},
+}
+
+
+def action_name(game, action):
+    """An action's name in full: "Drive Parry" for DP."""
+    return ACTION_NAMES.get(game, {}).get(action, action)
+
+
 # ---- Control schemes and layouts -----------------------------------------------------------------
 
 def scheme_of(game, layout):

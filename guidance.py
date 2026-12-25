@@ -133,7 +133,7 @@ def status_text(app):
         elif attempted:
             parts.append(f"Match {matched / attempted:.0%} of {attempted}f")
         if status.remapped:
-            parts.append(markup("Buttons remapped", theme.INFO))
+            parts.append(markup("On your controls" if app.on_my_controls() else "Buttons remapped", theme.INFO))
         if app.settings.side == "right":
             parts.append(markup("Right side (mirrored)", theme.INFO))
         if app.unsaved_take or app.unsaved_edits:
