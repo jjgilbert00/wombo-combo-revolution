@@ -1,7 +1,7 @@
 {
  "name": "Street Fighter 6",
  "version": "2.05",
- "about": "Classic controls. Command normals, motions and charge timings come from SuperCombo's Data pages for patch 2.05; values that aren't documented there are marked unverified. Not modelled yet: Modern controls, air command normals, charge supers ([4]646), and dash and wakeup buffers (7f).",
+ "about": "Classic controls, and what's known of Modern's. Command normals, motions and charge timings come from SuperCombo's Data pages for patch 2.05; values that aren't documented there are marked unverified. Not modelled yet: Modern's own command normals, air command normals, charge supers ([4]646), and dash and wakeup buffers (7f).",
  "rules": [
   {
    "id": "neutral",
@@ -656,6 +656,30 @@
    }
   }
  ],
+ "schemes": {
+  "modern": {
+   "name": "Modern",
+   "rules": [
+    {
+     "id": "crouching",
+     "enabled": false,
+     "source": {
+      "verified": false,
+      "note": "Which directions share a normal on Modern isn't documented; exact until it is."
+     }
+    },
+    {
+     "id": "standing",
+     "enabled": false,
+     "about": "Off for Modern: a direction with the Special button picks the special (5SP and 6SP are different moves), and which normals share directions isn't documented.",
+     "source": {
+      "verified": false,
+      "note": "Which directions share a normal on Modern isn't documented; exact until it is."
+     }
+    }
+   ]
+  }
+ },
  "characters": {
   "aki": {
    "name": "A.K.I.",

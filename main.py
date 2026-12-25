@@ -289,7 +289,7 @@ class WomboComboApp(App):
         return keys.keyboard_state(self.keys_down, layout, controller.get_button_map(), game)
 
     def _game_key(self, key):
-        return keys.game_key(key, self.playalong_controller.get_game()[0])
+        return keys.game_key(key, *self.playalong_controller.get_game())
 
     def _release_keys(self):
         self.keys_down = frozenset()
@@ -1236,10 +1236,7 @@ class WomboComboApp(App):
         used = {button: sum(1 for i, frame in enumerate(track) if frame[button] and (i == 0 or not track[i - 1][button]))
                 for button in LIST_BUTTON_ORDER}
         current_game, current_layout = controller.get_game()
-        GameActionsPopup({key: game["name"] for key, game in GAMES.items()}, current_game, current_layout,
-                         {key: list(game["actions"]) for key, game in GAMES.items()},
-                         {key: game["default_layout"] for key, game in GAMES.items()}, used,
-                         lambda game, layout: self.set_game(game, layout),
+        GameActionsPopup(current_game, current_layout, used, lambda game, layout: self.set_game(game, layout),
                          {key: input_rules.pack_characters(key) for key in GAMES}, controller.get_input_rules()[0],
                          self.set_character).open()
 
@@ -1259,7 +1256,7 @@ class WomboComboApp(App):
         def changed():
             self.unsaved_edits = True
 
-        session = RulesSession(controller, {key: list(game["actions"]) for key, game in GAMES.items()}, changed)
+        session = RulesSession(controller, changed)
         game = controller.get_game()[0]
         InputRulesPopup(session, GAMES[game]["name"] if game else "").open()
 

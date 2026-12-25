@@ -11,7 +11,7 @@ import time
 from collections import namedtuple
 
 from controller import get_neutral_controller_state
-from games import GAMES, normal_window, to_actions, together_window
+from games import GAMES, is_normal, normal_window, to_actions, together_window
 from button_map import map_key, map_key_input, map_state
 from input_list import LIST_BUTTON_ORDER, input_key, match_runs, runs_in_range
 from key_inputs import best_hold, describe, grade_all
@@ -140,12 +140,13 @@ class PlayalongViews:
         def together(buttons):
             return not apart or (track is not None and self._went_down_together(track, start, buttons, apart))
 
-        actions = to_actions(self._game, self._action_layout, pressed, together=together)
+        def shown(after_normal=False):
+            return to_actions(self._game, self._action_layout, pressed, after_normal, together, self._button_map)
+
+        actions = shown()
         window = normal_window(self._game)
-        if (window and with_context and track is not None
-                and actions != to_actions(self._game, self._action_layout, pressed, True, together)):
-            actions = to_actions(self._game, self._action_layout, pressed, self._normal_before(track, start, window),
-                                 together)
+        if window and with_context and track is not None and actions != shown(after_normal=True):
+            actions = shown(self._normal_before(track, start, window))
         return direction, tuple(actions)
 
     @staticmethod
@@ -162,13 +163,13 @@ class PlayalongViews:
         return not any(all(down(f, b) for f in range(first - 1 - window, first)) for b in buttons)
 
     def _normal_before(self, track, frame, window):
-        """Whether a normal attack (one of the game's single actions) was newly pressed in the frames
+        """Whether a normal attack (one of the game's "normals") was newly pressed in the frames
         just before this one. The last two frames don't count: pressing two buttons a frame apart is
         still pressing them together."""
         for f in range(max(1, frame - window), min(frame - 2, len(track))):
             now, before = track[f], track[f - 1]
-            if now is not None and any(now[b] and not (before and before[b]) and b in self._action_layout
-                                       for b in LIST_BUTTON_ORDER):
+            if now is not None and any(now[b] and not (before and before[b])
+                                       and is_normal(self._game, self._action_layout.get(b)) for b in LIST_BUTTON_ORDER):
                 return True
         return False
 
@@ -178,7 +179,8 @@ class PlayalongViews:
 
     def _shown_key_input(self, key_input):
         if self._actions_on():
-            return dict(key_input, buttons=to_actions(self._game, self._action_layout, key_input.get("buttons", [])))
+            return dict(key_input, buttons=to_actions(self._game, self._action_layout, key_input.get("buttons", []),
+                                                      button_map=self._button_map))
         return map_key_input(key_input, self._button_map)
 
     def _live_key(self):

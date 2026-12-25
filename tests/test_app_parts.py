@@ -214,7 +214,7 @@ class Keys(unittest.TestCase):
         self.assertEqual(keys.keyboard_state({"l"}, None, {}, "marvel-tokon"), {"direction": 5, "RT": 1})  # QS
         self.assertEqual(keys.keyboard_state({"i"}, None, {}, None), {"direction": 5, "Y": 1})  # No game: SF6's.
         self.assertEqual([keys.game_key(ord(key), "2xko") for key in "wm.o"], ["up", "m", ".", None])
-        self.assertIsNone(keys.game_key(ord("m"), "sf6"))  # Still a shortcut there.
+        self.assertIsNone(keys.game_key(ord("n"), "sf6"))  # Still a shortcut there.
         self.assertEqual(keys.game_key(274, "sf6"), "down")
 
 

@@ -13,7 +13,7 @@ import threading
 import win32api
 
 from controller import direction_from_axes
-from games import GAMES, keyboard
+from games import GAMES, default_layout, keyboard
 from button_map import full_map
 
 logger = logging.getLogger(__name__)
@@ -79,11 +79,11 @@ ARROW_KEYS = (273, 274, 275, 276)  # These always play; the letters only while p
 LOCKS = ("numlock", "capslock", "scrolllock")  # Come through as modifiers, but aren't keys held down.
 
 
-def game_key(key, game):
+def game_key(key, game, action_layout=None):
     """What a key plays in a game: a direction ("up"), one of its buttons' keys ("u"), or None."""
     if key in MOVE_KEYS:
         return MOVE_KEYS[key]
-    return next((name for name in keyboard(game)[0] if ord(name) == key), None)
+    return next((name for name in keyboard(game, action_layout)[0] if ord(name) == key), None)
 
 
 def key_name(key, modifiers):
@@ -276,10 +276,10 @@ def keyboard_state(keys_down, action_layout, button_map, game="sf6"):
     x = ("right" in keys_down) - ("left" in keys_down)
     y = ("up" in keys_down) - ("down" in keys_down)
     state = {"direction": direction_from_axes(x, y)}
-    layout = action_layout or (GAMES.get(game) or GAMES["sf6"])["default_layout"]
+    layout = action_layout or default_layout(game if game in GAMES else "sf6")
     by_action = {action: recorded for recorded, action in layout.items()}
     mapping = full_map(button_map)
-    for key, action in keyboard(game)[0].items():
+    for key, action in keyboard(game, layout)[0].items():
         if key in keys_down and action in by_action:
             state[mapping[by_action[action]]] = 1  # The recorded button, then the player's for it.
     return state

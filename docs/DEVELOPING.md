@@ -6,7 +6,7 @@
 python tools/check_all.py
 ```
 
-runs everything: the static checks, the unit tests, then five UI checks that each open the app for a minute or so
+runs everything: the static checks, the unit tests, then six UI checks that each open the app for a minute or so
 (leave the mouse and keyboard alone while they run). It ends with "All checks passed." or a list
 of what failed. `--unit` skips the UI checks, which leaves a few seconds' worth.
 
@@ -15,7 +15,8 @@ don't resolve, unused imports, names used but never defined, and widget classes 
 Kivy's built-in style rules (a class called `Switch` would be drawn as Kivy's switch).
 
 **Unit tests** (`tests/`) cover the rules with no UI: grading key inputs (`test_key_inputs.py`),
-runs, matching, button maps and game actions (`test_input_list.py`), and the playalong controller
+runs, matching, button maps and game actions (`test_input_list.py`), layouts and control schemes
+(`test_layouts.py`), and the playalong controller
 driven tick by tick, the way the sampler thread drives it (`test_playalong.py`). They use the
 standard library's `unittest`; `tests/helpers.py` has builders such as `track((10, 5), (2, 2, "Y"))`
 (ten neutral frames, then two of down + Y). Run one file with
@@ -33,6 +34,7 @@ from your own. Screenshots and the log land in
 | `displays` | A practice pass in each of the three displays, the score banner, the hit flare |
 | `overlay` | Overlay mode's window size with and without the card, across displays, the see-through background, and putting the window back |
 | `export` | Exporting an input video (from the input list and the arrow lanes) and an overlay over a stand-in capture: a frame per recorded frame, the display drawn, the capture showing through |
+| `controls` | A recording's control scheme and layout: picking, saving and opening them again, and every button showing |
 | `sound` | Records a stand-in game that flashes and beeps, and checks the video has both together. Runs by itself: nothing else may be on the screen |
 | `hub` | Browsing, searching, opening, links and sharing against a stand-in hub (`tests/fake_hub.py`), and what's said when there's no hub |
 | `docshots` | Not a check: regenerates the user guide's screenshots in `docs/images/` |

@@ -4,7 +4,7 @@ from collections import deque
 
 from controller import get_neutral_controller_state
 from facing import LEFT, RIGHT, mirror_key_input, mirror_state, mirror_track
-from games import GAMES
+from games import GAMES, default_layout, scheme_of, tidy_layout, unnamed
 from button_map import full_map, inverse_map, map_state
 import input_rules
 from key_inputs import (
@@ -420,8 +420,10 @@ class PlayalongController(PlayalongViews):
             self._resolve_rules()
 
     def _resolve_rules(self):
-        self._rules = input_rules.resolve(self._game, character=self._character, strict=self._strict_rules,
-                                          recording=self._rule_changes, layout=self._action_layout)
+        scheme = scheme_of(self._game, self._action_layout) if self._game else None
+        self._rules = input_rules.resolve(self._game, scheme=scheme, character=self._character,
+                                          strict=self._strict_rules, recording=self._rule_changes,
+                                          layout=self._action_layout)
         self._regrade()
         for run in self._runs + self._saved:
             run.pop("_grades", None)
@@ -429,7 +431,8 @@ class PlayalongController(PlayalongViews):
     def _button_names(self):
         """How buttons are shown in explanations: the game's actions, or the player's own buttons."""
         if self._show_actions and self._game in GAMES:
-            return {button: action for button, action in self._action_layout.items()}
+            return {button: self._action_layout.get(button) or unnamed(theirs)
+                    for button, theirs in full_map(self._button_map).items()}
         return dict(self._button_map)
 
     def set_side(self, side):
@@ -478,14 +481,16 @@ class PlayalongController(PlayalongViews):
 
     def set_game(self, game, action_layout=None):
         """The recording's game (or None) and which recorded button is which action (default: the
-        game's usual layout)."""
+        game's usual layout). An action the game's profile hasn't got is kept: it's saved again with
+        the recording, and shown by its name."""
         with self._lock:
             if (game if game in GAMES else None) != self._game:
                 self._character = None  # Characters belong to a game.
             self._game = game if game in GAMES else None
-            layout = action_layout if action_layout is not None else (GAMES[game]["default_layout"] if self._game else {})
-            self._action_layout = {button: action for button, action in layout.items()
-                                  if self._game and action in GAMES[self._game]["actions"]}
+            if not self._game:
+                self._action_layout = {}
+            else:
+                self._action_layout = default_layout(game) if action_layout is None else tidy_layout(game, action_layout)
             self._resolve_rules()  # Characters' own moves are named by action: the layout says which button.
 
     def score(self, attempt):

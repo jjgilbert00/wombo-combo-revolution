@@ -29,7 +29,7 @@ COACH = (
 
 def _keyboard_hint(app):
     """Which keys play the open recording's game."""
-    return f"[b]WASD[/b] moves, {keyboard(app.playalong_controller.get_game()[0])[1]}"
+    return f"[b]WASD[/b] moves, {keyboard(*app.playalong_controller.get_game())[1]}"
 
 
 def format_time(frames):

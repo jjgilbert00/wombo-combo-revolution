@@ -55,6 +55,13 @@ def _pairs(value):
     return {b: v[:20] for b, v in _dict(value).items() if b in LIST_BUTTON_ORDER and isinstance(v, str) and v}
 
 
+def _action_layout(value):
+    """{recorded button: what it does}. A name the app doesn't know is kept and shown, so only what can
+    be: no line breaks or other control characters, no markup, and no brackets, which mean a button."""
+    named = {b: "".join(c for c in v if c.isprintable() and c not in "[]&()").strip() for b, v in _pairs(value).items()}
+    return {b: v for b, v in named.items() if v}
+
+
 # ---- The recording ------------------------------------------------------------------------------
 
 def _frame(frame):
@@ -166,7 +173,7 @@ def clean(data):
         "saved_attempts": keep(_saved_attempt, "saved_attempts", MAX_SAVED),
         "button_map": _button_map(data.get("button_map")),
         "game": _key(data.get("game")),
-        "action_layout": _pairs(data.get("action_layout")),
+        "action_layout": _action_layout(data.get("action_layout")),
         "character": _key(data.get("character")),
         "input_rules": clean_rule_changes(data.get("input_rules")),
         "recorded_side": data.get("recorded_side") if data.get("recorded_side") in ("left", "right") else None,

@@ -18,7 +18,8 @@ NO_KEY = "-"
 # Kivy's codes for Shift, Ctrl, Alt and the Windows keys: pressed on their own, they wait for the key.
 MODIFIER_CODES = range(303, 314)
 # Letters that play while practising on the keyboard, in at least one game (games.py).
-GAME_LETTERS = {"W", "A", "S", "D"} | {key.upper() for game in GAMES.values() for key in game["keys"]}
+GAME_LETTERS = {"W", "A", "S", "D"} | {key.upper() for game in GAMES.values()
+                                          for scheme in game["schemes"].values() for key in scheme["keys"]}
 
 
 class KeysPopup(Dialog):

@@ -8,6 +8,7 @@ differ ({"id": "buffer", "frames": 6}); an exception from below is undone with a
 import copy
 
 import input_rules
+from games import scheme_actions, scheme_of
 from input_list import LIST_BUTTON_ORDER
 from input_rules import LAYER_PARTS, RECORDING, YOURS, YOURS_CHARACTER
 
@@ -142,9 +143,8 @@ class RulesSession:
     rule set), or for its character there; the player's rules are saved at once. The controller is
     a PlayalongController; on_recording_changed() is called when the recording itself changed."""
 
-    def __init__(self, controller, actions=None, on_recording_changed=lambda: None):
+    def __init__(self, controller, on_recording_changed=lambda: None):
         self.controller = controller
-        self.actions = actions or {}  # {game: [action names]}, for naming buttons in exceptions.
         self.on_recording_changed = on_recording_changed
 
     # ---- What there is ----------------------------------------------------------------------
@@ -169,11 +169,20 @@ class RulesSession:
 
     def layers(self):
         """The rules layer by layer (input_rules.Layered), whatever strict says."""
-        return input_rules.layered(self.game, character=self.character(), recording=self.controller.get_rule_changes())
+        return input_rules.layered(self.game, self.scheme(), self.character(), self.controller.get_rule_changes())
+
+    def scheme(self):
+        """The recording's control scheme, in its game (None without one)."""
+        game, layout = self.controller.get_game()
+        return scheme_of(game, layout) if game else None
 
     def button_names(self):
         """What exceptions name buttons by: the game's actions, or the recorded buttons."""
-        return list(self.actions.get(self.game) or []) or list(LIST_BUTTON_ORDER)
+        game, layout = self.controller.get_game()
+        if not game:
+            return list(LIST_BUTTON_ORDER)
+        known = scheme_actions(game, self.scheme())
+        return known + sorted(set(layout.values()) - set(known))  # What its layout names beyond them.
 
     def scopes(self):
         """The scopes edits can go to now."""

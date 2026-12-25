@@ -322,9 +322,10 @@ def layered(game=None, scheme=None, character=None, recording=None, pack=None, u
 
     apply(pack.get("rules", []), BUILT_IN)
     sources = [user.get("name", key) if user.get("custom") else pack.get("name", game or "generic")]
-    if scheme and scheme in pack.get("schemes", {}):
-        apply(pack["schemes"][scheme].get("rules", []), BUILT_IN)
-        sources.append(scheme)
+    changed = pack.get("schemes", {}).get(scheme)
+    if changed:
+        apply(changed.get("rules", []), BUILT_IN)
+        sources.append(changed.get("name", scheme))
     char = pack.get("characters", {}).get(character) if character else None
     if char and "motions" in char:
         # A character's motion list says which of the game's motions it has; ones the player adds stay.
