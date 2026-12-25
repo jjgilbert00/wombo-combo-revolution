@@ -4,12 +4,12 @@ import unittest
 
 from helpers import key_input, track
 
-from games import GAMES
+from games import default_layout
 from input_rules import resolve
 from key_inputs import HIT, MISS, derive, describe, explain, result
 
 # Classic controls on an Xbox pad, as recorded: X=LP Y=MP RB=HP A=LK B=MK RT=HK.
-LAYOUT = GAMES["sf6"]["default_layout"]
+LAYOUT = default_layout("sf6")
 BUTTON = {action: button for button, action in LAYOUT.items()}
 
 

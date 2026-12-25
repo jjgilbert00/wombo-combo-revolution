@@ -10,12 +10,12 @@ from helpers import key_input, track
 
 import input_rules
 import rule_edits
-from games import GAMES
+from games import default_layout
 from input_rules import RECORDING, STRICT, YOURS, YOURS_CHARACTER, layered, resolve
 from key_inputs import HIT, MISS, acceptance, derive, describe, result
 from playalong import PlayalongController
 
-LAYOUT = GAMES["sf6"]["default_layout"]
+LAYOUT = default_layout("sf6")
 BUTTON = {action: button for button, action in LAYOUT.items()}
 
 
@@ -195,7 +195,7 @@ class Session(unittest.TestCase):
         self.controller = PlayalongController()
         self.controller.set_input_track(track((20, 5)))
         self.changed = 0
-        self.session = rule_edits.RulesSession(self.controller, {"sf6": list(GAMES["sf6"]["actions"])},
+        self.session = rule_edits.RulesSession(self.controller,
                                                lambda: setattr(self, "changed", self.changed + 1))
 
     def tearDown(self):

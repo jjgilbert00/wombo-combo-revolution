@@ -6,6 +6,7 @@ from kivy.uix.label import Label
 from kivy.uix.widget import Widget
 
 import theme
+from games import GAMES, default_layout, scheme_actions, scheme_of
 from layouts.ui_kit import (
     DIM_TEXT_COLOR, FONT_SIZE, PANEL_COLOR, TEXT_COLOR, Dialog, button, dropdown, paint_background
 )
@@ -16,20 +17,20 @@ NO_CHARACTER = "Not set (only rules true for everyone)"
 
 
 class GameActionsPopup(Dialog):
-    """Picks the recording's game and which recorded button is which of its actions, so the input
-    list can show actions (a medium punch, a Drive Impact) instead of buttons, and its character,
-    for the game's input rules (a character's own moves). Changes apply at once through
-    on_change(game, layout) and on_character(character)."""
+    """Picks the recording's game, its control scheme there (SF6's Classic or Modern) and which
+    recorded button is which of its actions, so the input list can show actions (a medium punch, a
+    Drive Impact) instead of buttons, and its character, for the game's input rules (a character's own
+    moves). Changes apply at once through on_change(game, layout) and on_character(character)."""
 
     ROW_HEIGHT = dp(34)
 
-    def __init__(self, game_names, game, layout, actions, default_layouts, used, on_change, characters=None,
-                 character=None, on_character=None, **kwargs):
+    def __init__(self, game, layout, used, on_change, characters=None, character=None, on_character=None, **kwargs):
         from images import get_standard_button_icon
-        super().__init__(size_hint=(None, None), size=(dp(520), dp(200) + self.ROW_HEIGHT * 9),
+        super().__init__(size_hint=(None, None), size=(dp(520), dp(198) + self.ROW_HEIGHT * 11),
                          background="", background_color=(0, 0, 0, 0.5), **kwargs)
-        self.game_names, self.actions, self.default_layouts = game_names, actions, default_layouts
+        self.game_names = {key: profile["name"] for key, profile in GAMES.items()}
         self.game, self.layout = game, dict(layout)
+        self.scheme = scheme_of(game, layout) if game else None
         self.on_change = on_change
         self.spinners = {}
         self._updating = False
@@ -41,22 +42,19 @@ class GameActionsPopup(Dialog):
                                     "View > Show game actions switches the list to them.", font_size=theme.CAPTION,
                                color=DIM_TEXT_COLOR, size_hint_y=None, height=dp(32), halign="left", valign="middle",
                                text_size=(dp(488), dp(32))))
-        names = [NO_ACTION] + list(game_names.values())
-        row = BoxLayout(size_hint_y=None, height=self.ROW_HEIGHT, spacing=dp(10))
-        row.add_widget(Label(text="Game", font_size=FONT_SIZE, color=TEXT_COLOR, halign="left", valign="middle",
-                             size_hint_x=None, width=dp(120), text_size=(dp(120), self.ROW_HEIGHT)))
-        self.game_spinner = dropdown(names, game_names.get(game, NO_ACTION), self._choose_game)
-        self.game_spinner.size_hint_y = 1
-        row.add_widget(self.game_spinner)
-        panel.add_widget(row)
         self.characters, self.character, self.on_character = characters or {}, character, on_character
-        row = BoxLayout(size_hint_y=None, height=self.ROW_HEIGHT, spacing=dp(10))
-        row.add_widget(Label(text="Character", font_size=FONT_SIZE, color=TEXT_COLOR, halign="left",
-                             valign="middle", size_hint_x=None, width=dp(120), text_size=(dp(120), self.ROW_HEIGHT)))
+        self.game_spinner = dropdown([NO_ACTION] + list(self.game_names.values()),
+                                     self.game_names.get(game, NO_ACTION), self._choose_game)
+        self.scheme_spinner = dropdown([NO_ACTION], NO_ACTION, self._choose_scheme)
         self.character_spinner = dropdown([NO_CHARACTER], NO_CHARACTER, self._choose_character)
-        self.character_spinner.size_hint_y = 1
-        row.add_widget(self.character_spinner)
-        panel.add_widget(row)
+        for name, spinner in (("Game", self.game_spinner), ("Controls", self.scheme_spinner),
+                              ("Character", self.character_spinner)):
+            row = BoxLayout(size_hint_y=None, height=self.ROW_HEIGHT, spacing=dp(10))
+            row.add_widget(Label(text=name, font_size=FONT_SIZE, color=TEXT_COLOR, halign="left", valign="middle",
+                                 size_hint_x=None, width=dp(120), text_size=(dp(120), self.ROW_HEIGHT)))
+            spinner.size_hint_y = 1
+            row.add_widget(spinner)
+            panel.add_widget(row)
         for recorded in ("X", "Y", "A", "B", "LB", "RB", "LT", "RT"):
             row = BoxLayout(size_hint_y=None, height=self.ROW_HEIGHT, spacing=dp(10))
             row.add_widget(Image(source=get_standard_button_icon("XGamepad", "Alt", recorded), size_hint_x=None,
@@ -83,7 +81,13 @@ class GameActionsPopup(Dialog):
 
     def _refresh(self):
         self._updating = True
-        choices = [NO_ACTION] + (self.actions[self.game] if self.game else [])
+        actions = scheme_actions(self.game, self.scheme) if self.game else []
+        # An action from elsewhere (the other scheme, or a newer version of the game) can be kept too.
+        choices = [NO_ACTION] + actions + sorted(set(self.layout.values()) - set(actions))
+        schemes = GAMES[self.game]["schemes"] if self.game else {}
+        self.scheme_spinner.values = [scheme["name"] for scheme in schemes.values()] or [NO_ACTION]
+        self.scheme_spinner.text = schemes[self.scheme]["name"] if self.game else NO_ACTION
+        self.scheme_spinner.disabled = len(schemes) < 2
         for recorded, spinner in self.spinners.items():
             spinner.values = choices
             spinner.text = self.layout.get(recorded, NO_ACTION)
@@ -101,8 +105,16 @@ class GameActionsPopup(Dialog):
         if game != self.game:
             self.game = game
             self.character = None  # Characters belong to a game.
-            self.layout = dict(self.default_layouts.get(game, {}))
-            self._changed()
+            self.scheme = None
+            self._reset()
+
+    def _choose_scheme(self, name):
+        if self._updating:
+            return
+        scheme = next(key for key, value in GAMES[self.game]["schemes"].items() if value["name"] == name)
+        if scheme != self.scheme:
+            self.scheme = scheme
+            self._reset()
 
     def _choose(self, recorded, action):
         if self._updating:
@@ -124,7 +136,9 @@ class GameActionsPopup(Dialog):
             self.on_character(self.character)
 
     def _reset(self):
-        self.layout = dict(self.default_layouts.get(self.game, {}))
+        """The usual layout for the control scheme picked (or the game's first)."""
+        self.layout = default_layout(self.game, self.scheme) if self.game else {}
+        self.scheme = scheme_of(self.game, self.layout) if self.game else None
         self._changed()
 
     def _changed(self):

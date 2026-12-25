@@ -16,7 +16,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UI_CHECKS = ("smoke", "displays", "overlay", "export", "hub")
+UI_CHECKS = ("smoke", "displays", "overlay", "export", "hub", "controls")
 ALONE = ("sound",)  # Records the screen, so nothing else may be on it.
 
 

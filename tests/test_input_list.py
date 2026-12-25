@@ -4,7 +4,7 @@ import unittest
 from helpers import key_input, state, track
 
 import input_rules
-from games import GAMES, keyboard, to_actions
+from games import GAMES, default_layout, keyboard, scheme_actions, scheme_of, to_actions
 from button_map import full_map, inverse_map, map_key, map_key_input, map_state
 from input_list import LIST_BUTTON_ORDER, input_key, match_runs, runs_in_range
 from playalong import PlayalongController
@@ -63,18 +63,25 @@ class GameActions(unittest.TestCase):
     def test_every_game_is_complete(self):
         for key, game in GAMES.items():
             with self.subTest(game=key):
-                self.assertLessEqual(set(game["default_layout"]), set(LIST_BUTTON_ORDER))
-                self.assertEqual(sorted(game["default_layout"].values()), sorted(game["actions"]))
-                self.assertEqual(sorted(keyboard(key)[0].values()), sorted(game["actions"]))
-                self.assertFalse(set(keyboard(key)[0]) & set("wasd"))  # Those move.
+                for scheme, controls in game["schemes"].items():
+                    layout = controls["layout"]
+                    self.assertLessEqual(set(layout), set(LIST_BUTTON_ORDER))
+                    self.assertEqual(sorted(layout.values()), sorted(scheme_actions(key, scheme)))  # Each once.
+                    self.assertEqual(scheme_of(key, layout), scheme)
+                    self.assertEqual(sorted(keyboard(key, layout)[0].values()), sorted(layout.values()))
+                    self.assertFalse(set(keyboard(key, layout)[0]) & set("wasd"))  # Those move.
+                    self.assertEqual(len(set(controls["keys"])), len(controls["keys"]))
+                    input_rules.resolve(key, scheme=scheme, layout=layout, user={})
+                self.assertEqual({a for s in game["schemes"] for a in scheme_actions(key, s)}, set(game["actions"]))
+                self.assertLessEqual(game.get("normals", set()), set(game["actions"]))
                 for parts, _, _ in game["combos"]:
                     self.assertLessEqual(set(parts), set(game["actions"]))
                 self.assertTrue(input_rules.has_pack(key))
                 self.assertGreater(len(input_rules.pack_characters(key, user={})), 10)
-                input_rules.resolve(key, layout=game["default_layout"], user={})
+                self.assertLessEqual(set(input_rules.load_pack(key).get("schemes", {})), set(game["schemes"]))
 
     def test_2xko_combinations(self):
-        layout = GAMES["2xko"]["default_layout"]
+        layout = default_layout("2xko")
         for buttons, shown in ((["X", "Y"], ["DASH"]), (["X", "B"], ["PARRY"]), (["Y", "B"], ["THROW"]),
                                (["LT", "RT"], ["ULT"]), (["A", "RT"], ["BREAK"]), (["LT", "B"], ["SUPER1"]),
                                (["RT", "X"], ["SUPER2"]), (["LB"], ["DASH"]), (["X", "A"], ["L", "T"])):

@@ -296,7 +296,8 @@ Combo reads your inputs, and marks key inputs, by the recording's game's **input
 Games without rules of their own get the ones that hold for any game: neutral is neutral, presses a
 couple of frames apart are together, and motions are recognised by name. Marvel Tokon: Fighting Souls and
 2XKO use those for now too, with their characters to pick from: nobody has documented what else those games
-let through, so down-back + H doesn't count as down + H there unless you add it.
+let through, so down-back + H doesn't count as down + H there unless you add it. The same goes for Street
+Fighter 6's Modern controls, where a direction with the Special button picks which special comes out.
 
 #### Changing the rules
 
@@ -355,19 +356,29 @@ combo that crosses up keeps the side it started on.
 The input list can show what inputs **do** in the game instead of which buttons were pressed. Use
 **View > Show game actions** (and **Show controller buttons** to go back).
 
-For Street Fighter 6:
+For Street Fighter 6 with **Classic** controls:
 
-| Shown as | Is | Buttons (Xbox Classic layout) |
+| Shown as | Is | Buttons (usual Xbox layout) |
 |---|---|---|
 | Fist, light blue / yellow / red | Light / Medium / Heavy Punch | X / Y / RB |
 | Shoe, light blue / yellow / red | Light / Medium / Heavy Kick | A / B / RT |
-| **DI** badge | Drive Impact | Heavy Punch + Heavy Kick |
-| **DP** badge | Drive Parry | Medium Punch + Medium Kick |
-| **DRC** badge | Drive Rush Cancel | Medium Punch + Medium Kick within 20 frames of a normal |
+| **DI** badge | Drive Impact | LB, or Heavy Punch + Heavy Kick |
+| **DP** badge | Drive Parry | LT, or Medium Punch + Medium Kick |
+| **DRC** badge | Drive Rush Cancel | A Drive Parry within 20 frames of a normal |
 | **THROW** badge | Throw | Light Punch + Light Kick |
 
-Key input tags follow along too, e.g. `2MP` or `DI`. MP+MK is shown as a Drive Rush Cancel when it
-comes straight after a normal attack (it cancels the normal) and as a Drive Parry otherwise.
+And with **Modern** controls:
+
+| Shown as | Is | Buttons (usual Xbox layout) |
+|---|---|---|
+| **L** / **M** / **H** | Light / Medium / Heavy | X / A / B |
+| **SP** | Special | Y |
+| **AUTO** badge | Assist | RT |
+| **DI** / **DP** badge | Drive Impact / Drive Parry | LB / RB |
+| **THR** badge | Throw | LT, or Light + Medium |
+
+Key input tags follow along too, e.g. `2MP` or `DI`. A Drive Parry is shown as a Drive Rush Cancel when it
+comes straight after a normal attack (it cancels the normal) and as itself otherwise.
 That's worked out from the recording, so treat it as a close guide rather than the game's own
 verdict.
 
@@ -404,9 +415,12 @@ elsewhere: set the layout as below.
 
 **Which button is which action** depends on the layout the recording was made with. By default
 that's the game's usual Xbox layout (Classic, for SF6). If the recording used another layout, set it once in
-**Edit > Game and character...**: pick the game, then the action for each recorded button (unused
-buttons are greyed). Giving an action to a button takes it off the one that had it. **Default
-layout** puts the usual one back. It's saved with the recording.
+**Edit > Game and character...**: pick the game, its **Controls** (Classic or Modern, for SF6), then the
+action for each recorded button (unused buttons are greyed). Giving an action to a button takes it off
+the one that had it. **Default layout** puts the usual one back. It's saved with the recording.
+
+A button with no action in the layout is shown as the button itself, and written in brackets, like
+`2(LB)`. An action the app hasn't heard of is shown by its name.
 
 This is about the recording's layout. If *you* play with a different layout, that's what
 [Remapping buttons](#remapping-buttons) is for, and the two work together.
@@ -421,11 +435,12 @@ game.
 
 | Game | Keys |
 |---|---|
-| Street Fighter 6 | **U I O** punches, **J K L** kicks (its own PC keys) |
+| Street Fighter 6, Classic | **U I O** punches, **J K L** kicks (its own PC keys); **M** Drive Parry, **,** Drive Impact |
+| Street Fighter 6, Modern | **U I O** Light, Medium, Heavy; **J** Special, **K** Assist, **L** throw, **M** Drive Parry, **,** Drive Impact |
 | Marvel Tokon: Fighting Souls | **U I O** Light, Medium, Heavy; **J** Unique, **K** Assemble, **L** Quick Skill, **M** dash, **,** swap |
 | 2XKO | **J K L** Light, Medium, Heavy; **M** Special 1, **,** Special 2, **.** Tag (its own PC keys); **U** dash, **I** parry |
 
-A recording with no game uses Street Fighter 6's.
+A recording with no game uses Street Fighter 6's Classic keys.
 
 ## Notes
 

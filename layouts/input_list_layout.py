@@ -13,7 +13,7 @@ from kivy.uix.stencilview import StencilView
 from images import get_standard_button_icon
 from glyphs import draw_direction_glyph
 from input_list import LIST_BUTTON_ORDER
-from games import draw_action_icon
+from games import draw_action_icon, unnamed_button
 from key_inputs import EARLY, LATE, PENDING, describe
 from layouts.drawing import texture_of
 from layouts.feedback import Feedback
@@ -311,8 +311,9 @@ class _ButtonTextures:
         self.game = None  # Whose actions the names are, as the snapshot being drawn says. None: buttons.
 
     def __getitem__(self, name):
-        if self.game is None:
-            return self.icons[name]
+        button = name if self.game is None else unnamed_button(name)  # One the game's layout has no action for.
+        if button:
+            return self.icons[button]
         if (self.game, name) not in self.actions:
             self.actions[self.game, name] = texture_of(draw_action_icon(self.game, name, ICON_PIXELS, self.font))
         return self.actions[self.game, name]
