@@ -58,14 +58,14 @@ GAMES = {
                 # Playing on the PC's keyboard (keys.py): the game's own keys for the attacks, and the app's
                 # choice for the rest. WASD and the arrows always move.
                 "keys": {"u": "LP", "i": "MP", "o": "HP", "j": "LK", "k": "MK", "l": "HK", "m": "DP", ",": "DI"},
-                "keys_hint": "[b]U I O[/b] punch, [b]J K L[/b] kick, [b]M[/b] parry, [b],[/b] impact",
+                "keys_hint": (("uio", "punch"), ("jkl", "kick"), ("m", "parry"), (",", "impact")),
             },
             "modern": {
                 "name": "Modern",
                 "layout": {"X": "L", "A": "M", "B": "H", "Y": "SP", "RT": "AUTO", "RB": "DP", "LB": "DI", "LT": "THR"},
                 "keys": {"u": "L", "i": "M", "o": "H", "j": "SP", "k": "AUTO", "l": "THR", "m": "DP", ",": "DI"},
-                "keys_hint": "[b]U I O[/b] attack, [b]J[/b] special, [b]K[/b] assist, [b]L[/b] throw, "
-                             "[b]M[/b] parry, [b],[/b] impact",
+                "keys_hint": (("uio", "attack"), ("j", "special"), ("k", "assist"), ("l", "throw"), ("m", "parry"),
+                              (",", "impact")),
             },
         },
     },
@@ -87,8 +87,8 @@ GAMES = {
             "layout": {"X": "L", "Y": "M", "B": "H", "A": "A", "RB": "U", "RT": "QS", "LB": "DASH", "LT": "SWAP"},
             # The app's choice: the game's own PC keys aren't documented.
             "keys": {"u": "L", "i": "M", "o": "H", "j": "U", "k": "A", "l": "QS", "m": "DASH", ",": "SWAP"},
-            "keys_hint": "[b]U I O[/b] attack, [b]J[/b] Unique, [b]K[/b] Assemble, [b]L[/b] Quick Skill, "
-                         "[b]M[/b] dash, [b],[/b] swap",
+            "keys_hint": (("uio", "attack"), ("j", "Unique"), ("k", "Assemble"), ("l", "Quick Skill"), ("m", "dash"),
+                          (",", "swap")),
         }},
     },
     "2xko": {
@@ -114,7 +114,7 @@ GAMES = {
             "layout": {"X": "L", "Y": "M", "B": "H", "A": "T", "LT": "S1", "RT": "S2", "LB": "DASH", "RB": "PARRY"},
             # The game's own keys, except Dash and Parry, which are optional there.
             "keys": {"j": "L", "k": "M", "l": "H", "m": "S1", ",": "S2", ".": "T", "u": "DASH", "i": "PARRY"},
-            "keys_hint": "[b]J K L[/b] attack, [b]M ,[/b] specials, [b].[/b] tag, [b]U[/b] dash, [b]I[/b] parry",
+            "keys_hint": (("jkl", "attack"), ("m,", "specials"), (".", "tag"), ("u", "dash"), ("i", "parry")),
         }},
     },
 }
@@ -149,10 +149,15 @@ def tidy_layout(game, layout):
 
 def keyboard(game, layout=None):
     """(keys, hint) for playing a game on the keyboard: {key: action}, and which keys do what for the
-    player, in the layout's control scheme. A game the app doesn't know gets Street Fighter 6's."""
-    game = game if game in GAMES else "sf6"
+    player, in the layout's control scheme. Only keys for actions the layout has a button for: the rest
+    would play nothing. A game the app doesn't know gets Street Fighter 6's."""
+    if game not in GAMES:
+        game, layout = "sf6", None
     scheme = GAMES[game]["schemes"][scheme_of(game, layout)]
-    return scheme["keys"], scheme["keys_hint"]
+    has = set((layout or scheme["layout"]).values())
+    keys = {key: action for key, action in scheme["keys"].items() if action in has}
+    hint = [(" ".join(key.upper() for key in group if key in keys), what) for group, what in scheme["keys_hint"]]
+    return keys, ", ".join(f"[b]{group}[/b] {what}" for group, what in hint if group)
 
 
 # ---- Showing inputs as actions -------------------------------------------------------------------

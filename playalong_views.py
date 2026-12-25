@@ -146,21 +146,27 @@ class PlayalongViews:
         actions = shown()
         window = normal_window(self._game)
         if window and with_context and track is not None and actions != shown(after_normal=True):
-            actions = shown(self._normal_before(track, start, window))
+            actions = shown(self._normal_before(track, self._first_down(track, start, pressed), window))
         return direction, tuple(actions)
 
     @staticmethod
-    def _went_down_together(track, frame, buttons, window):
-        """Whether buttons all down on this frame went down within window frames of each other."""
-        def down(f, button):
-            return f >= 0 and track[f] is not None and track[f][button]
+    def _down(track, frame, button):
+        return frame >= 0 and track[frame] is not None and track[frame][button]
 
-        first = frame  # The first frame they were all down.
-        while all(down(first - 1, b) for b in buttons):
+    def _first_down(self, track, frame, buttons):
+        """The first frame buttons all down on this frame were all down, or as far as is looked back: a
+        run starts when the stick moves too, and that's still the same press."""
+        first = frame
+        while frame - first < HELD_LOOKBACK and all(self._down(track, first - 1, b) for b in buttons):
             first -= 1
-            if frame - first >= HELD_LOOKBACK:
-                return True  # Held this long, it's a hold of both (a run), not one move rolling into the next.
-        return not any(all(down(f, b) for f in range(first - 1 - window, first)) for b in buttons)
+        return first
+
+    def _went_down_together(self, track, frame, buttons, window):
+        """Whether buttons all down on this frame went down within window frames of each other."""
+        first = self._first_down(track, frame, buttons)
+        if frame - first >= HELD_LOOKBACK:
+            return True  # Held this long, it's a hold of both (a run), not one move rolling into the next.
+        return not any(all(self._down(track, f, b) for f in range(first - 1 - window, first)) for b in buttons)
 
     def _normal_before(self, track, frame, window):
         """Whether a normal attack (one of the game's "normals") was newly pressed in the frames

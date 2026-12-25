@@ -49,6 +49,15 @@ class Schemes(unittest.TestCase):
         self.assertEqual(keyboard("tekken-8", {"X": "1"})[0]["u"], "LP")  # A game the app doesn't know.
 
 
+    def test_only_keys_the_layout_has_a_button_for_play(self):
+        self.assertEqual(keyboard("sf6", CLASSIC)[1],
+                         "[b]U I O[/b] punch, [b]J K L[/b] kick, [b]M[/b] parry, [b],[/b] impact")
+        self.assertEqual(keyboard("sf6", {})[1], keyboard("sf6", CLASSIC)[1])
+        keys, hint = keyboard("sf6", SIX_BUTTONS)
+        self.assertEqual("".join(keys), "uiojkl")
+        self.assertEqual(hint, "[b]U I O[/b] punch, [b]J K L[/b] kick")
+
+
 class KeepingLayouts(unittest.TestCase):
     def test_a_modern_recording_keeps_its_layout_and_shows_it(self):
         controller = opened(MODERN, (5, 5), (4, 6, "Y"), (5, 5), (4, 5, "RT", "A"))
@@ -112,6 +121,13 @@ class Shortcuts(unittest.TestCase):
     def test_a_parry_button_after_a_normal_is_a_drive_rush_cancel(self):
         self.assertEqual(shown(opened(None, (5, 5), (4, 2, "Y"), (6, 5), (4, 5, "LT"))), [("MP",), ("DRC",)])
         self.assertEqual(shown(opened(MODERN, (5, 5), (4, 2, "A"), (6, 5), (4, 5, "RB"))), [("M",), ("DRC",)])
+
+    def test_moving_the_stick_doesnt_rename_a_held_parry(self):
+        for buttons in (("LT",), ("Y", "B")):
+            after = opened(None, (5, 5), (4, 2, "Y"), (6, 5), (12, 5, *buttons), (12, 6, *buttons))
+            self.assertEqual(shown(after), [("MP",), ("DRC",), ("DRC",)])
+            alone = opened(None, (5, 5), (12, 5, *buttons), (12, 6, *buttons))
+            self.assertEqual(shown(alone), [("DP",), ("DP",)])
 
     def test_a_shortcut_isnt_a_normal(self):
         self.assertEqual(shown(opened(None, (5, 5), (4, 5, "LB"), (6, 5), (4, 5, "LT"))), [("DI",), ("DP",)])
