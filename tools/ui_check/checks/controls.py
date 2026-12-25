@@ -117,5 +117,13 @@ def my_controls_steps(h, c):
     h.app.open_settings_popup(); yield 0.5
     h.shot("settings"); yield 0.2
     popup(h, "SettingsPopup").dismiss(); yield 0.2
+    h.app.settings.set("capture_video", False)
+    h.app.start_recording(); yield 0.3
+    h.app.set_my_controls("sf6", mine); yield 0.1
+    h.check("a take being recorded is labelled with them, not mapped", c.get_game() == ("sf6", mine) and c.get_button_map() == {})
+    h.app.stop_recording(); yield 0.1
+    h.app.set_my_controls("sf6", default_layout("sf6")); yield 0.1
+    h.check("so is one that isn't saved yet", c.get_game()[1] == default_layout("sf6") and c.get_button_map() == {})
+    h.app.unsaved_take = False
     h.app.set_my_controls("sf6", {}); yield 0.1
     h.check("taken away, there are none", h.app.my_controls() == {})

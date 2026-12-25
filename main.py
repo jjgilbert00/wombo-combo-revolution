@@ -664,14 +664,15 @@ class WomboComboApp(App):
 
     def set_my_controls(self, game, layout):
         """The player's layout for a game ({} for none). The open recording follows, unless its buttons
-        were mapped by hand; a take that isn't saved yet was made on these buttons, so it's labelled
-        with them."""
+        were mapped by hand; a take that isn't saved yet (or is being recorded) is made on these buttons,
+        so it's labelled with them."""
         controller = self.playalong_controller
         followed = self.on_my_controls()
         controls = self.my_controls()
         controls[game] = dict(layout)
         self.settings.set("my_controls", my_controls.to_setting(controls), write=True)
-        if self.unsaved_take and layout and controller.get_game()[0] == game:
+        own_take = self.unsaved_take or controller.is_recording()
+        if own_take and layout and controller.get_game()[0] == game:
             controller.set_game(game, layout)
         if followed:
             controller.set_button_map(self._my_button_map())
