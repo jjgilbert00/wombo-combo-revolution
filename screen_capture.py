@@ -53,6 +53,7 @@ class ScreenRecorder:
         self._pending_writer = None
         self.output_path = None
         self.frames_captured = 0
+        self.first_frame_at = None  # When video frame 0 was due (time.perf_counter()), to line sound up with.
         self._last_frame = None
         self._lock = threading.Lock()  # Lets finish() wait for a capture in progress on the sampler thread.
 
@@ -61,13 +62,17 @@ class ScreenRecorder:
         if self.camera is None:
             raise RuntimeError(f"can't capture display {self.output_idx + 1}")
         self.output_path = output_path
-        self.frames_captured = 0
+        self.frames_captured, self.first_frame_at = 0, None
         self._last_frame = self._first_frame()
         height, width = self._last_frame.shape[:2]
         if self.max_height and height > self.max_height:
             width, height = round(width * self.max_height / height), self.max_height
         # H.264 with yuv420p needs even dimensions.
         self.writer = AsyncFrameWriter(output_path, width - width % 2, height - height % 2, self.fps, self.encoder)
+
+    def monitor(self):
+        """The handle of the screen being captured (once started)."""
+        return int(self.camera._output.hmonitor)
 
     def _first_frame(self):
         deadline = time.perf_counter() + 0.5
@@ -82,6 +87,8 @@ class ScreenRecorder:
         with self._lock:
             if self.writer is None:
                 return
+            if self.first_frame_at is None:
+                self.first_frame_at = time.perf_counter() - (ticks - 1) / self.fps
             try:
                 frame = self.camera.grab()
             except Exception:

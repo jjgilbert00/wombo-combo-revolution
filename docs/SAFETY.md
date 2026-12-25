@@ -10,6 +10,7 @@ to check your download is the real one, and what to do if something warns you ab
 | **Your keyboard** | In its own window, it reads keys like any program. While another program is in front, it asks Windows only whether its own hotkeys (such as F6: they're listed in *Settings > Change keys*) are down. It can't see anything else you type. |
 | **Your controller** | Read 60 times a second, including while the game is in front. That's what it's for. |
 | **Your screen** | Captured only while you're recording, and only if *Record video* is on. The video stays on your computer. |
+| **Your sound** | Off unless you turn on *Record game sound*. Then, while you're recording a video, it asks Windows for the sound of one program, the game in front. It never records a microphone or any other program. |
 | **The internet** | Only when you use the Hub menu or click a hub link, and only the hub in Settings. Sharing sends the recording, not your attempts, and nothing is published until you press Upload in your browser. No accounts, tracking, adverts or automatic updates. |
 | **Your files** | Settings and hub recordings are in `%APPDATA%\wombocombo`, logs in `%USERPROFILE%\.kivy`. Recordings go where you save them. |
 | **Windows** | It never asks for administrator rights and doesn't start with Windows. Turning on *Open hub links* registers `wombocombo://` links for your account; turning it off removes that. |

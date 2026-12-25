@@ -50,6 +50,7 @@ from button_map import full_map, inverse_map, map_key_input, map_state
 from input_list import LIST_BUTTON_ORDER
 from key_inputs import acceptance, demo_track, derive, derive_hold, describe, normalized
 from layouts.input_list_layout import LANES, InputListLayout
+from game_window import find_game
 from games import GAMES
 import facing
 import guidance
@@ -74,6 +75,7 @@ from layouts.ring_layout import RingLayout
 from playalong import PlayalongController
 from sampler import FPS, InputSampler
 from screen_capture import ScreenRecorder, list_displays, prepare_capture
+from sound_capture import SoundRecorder
 from virtual_pad import VirtualPad, VirtualPadError
 import theme
 from theme import markup
@@ -127,6 +129,7 @@ class WomboComboApp(App):
         self.playalong_controller = PlayalongController()
         self.sampler = InputSampler(self.playalong_controller.tick)
         self.screen_recorder = None
+        self.sound_recorder = None  # Alongside it, with Record game sound on.
         self.capture_path = None  # Video that belongs to the current input track, if any.
         self.other_game = None  # (game, action layout) of a recording from a game that isn't in games.py.
         self.track_path = None  # The current track's .json file, once it's been opened or saved.
@@ -724,6 +727,10 @@ class WomboComboApp(App):
     def clear_attempt(self):
         self.playalong_controller.clear_attempt()
 
+    def check_sound_setting(self):
+        if self.settings.capture_sound and not self.settings.capture_video:
+            self.flash("Game sound is kept in the video, so it needs Record video on too", "warning", 6)
+
     def apply_side(self):
         if not self.playalong_controller.set_side(self.settings.side):
             self.flash("Switching sides once this recording stops (a take is all from one side)", "warning")
@@ -785,6 +792,12 @@ class WomboComboApp(App):
                 logger.exception("Couldn't start video capture")
                 self.flash(f"Recording inputs only, video capture failed: {e}", "warning", 8)
                 self.screen_recorder = None
+        if self.screen_recorder and self.settings.capture_sound:
+            monitor = self.screen_recorder.monitor()
+            self.sound_recorder = SoundRecorder(
+                os.path.join(self.temp_dir, f"take_{self.take}.sound"), lambda: find_game(monitor),
+                on_found=lambda name: self.flash(f"Recording {name}'s sound"))
+            self.sound_recorder.start()
         self.playalong_controller.start_recording(frame_sink)
         self.set_selection(None)
 
@@ -792,6 +805,9 @@ class WomboComboApp(App):
         self.playalong_controller.stop_recording()
         self.unsaved_take = bool(self.playalong_controller.track_length())
         recorder, self.screen_recorder = self.screen_recorder, None
+        sound, self.sound_recorder = self.sound_recorder, None
+        if sound:
+            sound.stop()
         if recorder:
             recorder.stop()
             # A frame can be sampled just after the video stopped; keep the two the same length.
@@ -805,6 +821,12 @@ class WomboComboApp(App):
                 except Exception:
                     self.capture_path = None
                     raise
+                if sound and recorder.frames_captured:
+                    try:
+                        sound.add_to(recorder.output_path, recorder.first_frame_at, recorder.frames_captured / FPS)
+                    except Exception as e:  # The video is still good without it.
+                        logger.warning("No sound in the video", exc_info=True)
+                        self.flash(f"The video has no sound: {e}", "warning", 8)
 
             self.jobs.run("Finishing video", finish, must_finish=True)  # A save may be waiting for it.
 

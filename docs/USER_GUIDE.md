@@ -187,7 +187,8 @@ In a tall window the list grows to fill it.
 ## Recording your own combos
 
 1. If you want the game's video as well as your inputs, check **Settings**: *Record video* is on,
-   and *Capture display* is the screen the game is on.
+   and *Capture display* is the screen the game is on. For the game's sound too, turn on
+   [*Record game sound*](#game-sound).
 2. Get into position in the game, then press **F8** (it works while the game has focus). The status
    bar shows **REC** and the time.
 3. Perform the combo, then press **F8** again. If video was recorded, the status bar shows
@@ -203,6 +204,24 @@ the app asks first.
 
 Recordings usually contain things you didn't mean: a stray button, a direction held a bit too
 long. Rather than editing those out, mark what actually matters, as described in the next section.
+
+### Game sound
+
+With *Settings > Record game sound* on, the video has the game's sound too. It's off until you turn it on.
+
+- **Only the game is recorded.** Not your microphone, voice chat, music or browser, even if they're
+  playing at the time. (Voice chat inside the game itself is part of the game's sound: turn it off in the
+  game if you don't want it in.)
+- **The game** is the program in front on the *Capture display*, looking past Wombo Combo and apps that
+  aren't games. The status bar says whose sound it's recording. If the game isn't on that screen yet, the
+  sound starts once it is.
+- **How loud** it is comes from the game's own volume settings and its level in Windows' volume mixer.
+- Videos exported with the inputs drawn over them keep the sound. *Export input video* has none.
+- If you share the video on Wombo Combo Hub, its sound goes with it.
+- It needs Windows 10 version 2004 or later. If sound can't be recorded, the video is still made, and the
+  status bar says why there's no sound.
+
+### Tidying a recording
 
 **Edit > Clean recording (presses only)** reduces every held button to the frame it was pressed. This
 is occasionally useful, but it changes the recording, so it's at the bottom of the menu.
@@ -564,6 +583,7 @@ Settings are in groups: Practice, Feedback, Demo, Recording and video, Controlle
 |---|---|
 | Controller | Which controller to read (default: the first connected). |
 | Record video | Capture the screen while recording inputs. |
+| Record game sound | Put the game's sound, and nothing else's, in the video (off by default): see [Game sound](#game-sound). |
 | Capture display | Which screen to capture. |
 | Video size | Scale captured video down to 1080p or 720p, or keep the native size. |
 | Encoder | Video encoder: Auto, CPU (x264) or NVIDIA (NVENC). |
@@ -656,6 +676,8 @@ on the keyboard; as shortcuts, they work when you aren't.
   Try *Settings > Encoder: CPU (x264)*.
 - **"Couldn't reach the hub".** Check the address in *Settings > Wombo Combo Hub* opens in your
   browser. If the hub runs on this computer, it has to be started first.
+- **"The video has no sound".** The message says why. If it couldn't see the game, check *Settings >
+  Capture display* is the screen the game is on. If the game made no sound, check its volume settings.
 - **"No inputs for that video".** A recording's `.mp4` can only be opened next to its `.json` with
   the same name. Keep the two files together.
 - **Settings file.** Settings are kept in `%APPDATA%\wombocombo\wombocombo.ini`. Deleting it

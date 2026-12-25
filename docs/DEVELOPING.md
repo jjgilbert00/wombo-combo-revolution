@@ -33,6 +33,7 @@ from your own. Screenshots and the log land in
 | `displays` | A practice pass in each of the three displays, the score banner, the hit flare |
 | `overlay` | Overlay mode's window size with and without the card, across displays, the see-through background, and putting the window back |
 | `export` | Exporting an input video (from the input list and the arrow lanes) and an overlay over a stand-in capture: a frame per recorded frame, the display drawn, the capture showing through |
+| `sound` | Records a stand-in game that flashes and beeps, and checks the video has both together. Runs by itself: nothing else may be on the screen |
 | `hub` | Browsing, searching, opening, links and sharing against a stand-in hub (`tests/fake_hub.py`), and what's said when there's no hub |
 | `docshots` | Not a check: regenerates the user guide's screenshots in `docs/images/` |
 
@@ -58,6 +59,8 @@ one, copy a check: `steps(h)` is a generator that yields how long to wait betwee
 **Input and output:** `sampler.py` (the 60 Hz input thread) and `timing.py`, `controller.py`
 (reading pads), `virtual_pad.py` (demos), `screen_capture.py` and `video_writer.py` (recording and
 encoding video; exports are drawn by the displays themselves, see `layouts/export_frames.py`),
+`sound_capture.py` (the game's sound, put in the video once it's finished) and `game_window.py` (which
+program is the game),
 `file_dialogs.py` (Windows' open and save pickers).
 
 **Wombo Combo Hub:** `hub.py` asks the website for recordings and sends one to be shared; the other

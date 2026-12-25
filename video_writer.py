@@ -49,13 +49,17 @@ def resolve_encoder(preference):
 class FfmpegWriter:
     """Pipes raw frames into ffmpeg, which encodes straight to H.264. Nothing is held in memory."""
 
-    def __init__(self, output_path, width, height, pix_fmt="bgra", fps=60, encoder="libx264", purpose="export"):
+    def __init__(self, output_path, width, height, pix_fmt="bgra", fps=60, encoder="libx264", purpose="export",
+                 sound_from=None, seconds=None):
+        """sound_from: a video whose sound, if it has any, goes in too, up to that many seconds."""
         self.output_path = output_path
         self.frames_written = 0
+        sound = ["-i", sound_from, "-map", "0:v", "-map", "1:a:0?", "-c:a", "copy", "-t", f"{seconds:.6f}"
+                 ] if sound_from else ["-an"]
         command = [
             FFMPEG, "-y", "-hide_banner", "-loglevel", "error",
             "-f", "rawvideo", "-pix_fmt", pix_fmt, "-s", f"{width}x{height}", "-r", str(fps), "-i", "-",
-            "-an", *CODEC_ARGS[(encoder, purpose)], "-pix_fmt", "yuv420p", output_path,
+            *sound, *CODEC_ARGS[(encoder, purpose)], "-pix_fmt", "yuv420p", output_path,
         ]
         self.process = subprocess.Popen(
             command, stdin=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -156,13 +160,14 @@ def write_input_video(frames, count, size, output_path, encoder="libx264", progr
 
 def write_capture_and_overlay(capture_path, frames, count, output_path, opacity=0.8, encoder="libx264", progress=None):
     """Draws RGBA overlay frames (the inputs, drawn over a transparent background) over a captured
-    video, frame for frame. Any delay to line the inputs up with the game is in the frames."""
+    video, frame for frame, keeping its sound. Any delay to line the inputs up with the game is in the frames."""
     capture = cv2.VideoCapture(capture_path)
     width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
     if not width or not height:
         raise RuntimeError(f"Couldn't read {capture_path}")
-    writer = FfmpegWriter(output_path, width, height, "bgr24", encoder=encoder)
+    writer = FfmpegWriter(output_path, width, height, "bgr24", encoder=encoder, sound_from=capture_path,
+                          seconds=count / 60)
     try:
         for i, overlay in enumerate(frames):
             ok, frame = capture.read()
