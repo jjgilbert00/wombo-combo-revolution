@@ -14,6 +14,7 @@ SECTION = "wombo"
 DEFAULTS = {
     "controller": ("auto", "Which controller to read: a reader's name, or the first connected."),
     "capture_video": (True, "Capture the screen while recording inputs."),
+    "capture_sound": (False, "Record the game's sound in the captured video (no other program's, and no microphone)."),
     "display": (0, "Which screen to capture."),
     "video_height": (1080, "Captured video's height (0 keeps the screen's own)."),
     "encoder": ("auto", "Video encoder: auto, x264 or nvenc."),
@@ -143,7 +144,8 @@ def dialog_columns(app, readers, displays, games):
             "demo_countdown"),
     ]
     recording = [
-        row("Record video", "switch", None, "capture_video"),
+        row("Record video", "switch", None, "capture_video", app.check_sound_setting),
+        row("Record game sound", "switch", None, "capture_sound", app.check_sound_setting),
         row("Capture display", "pick", [(f"Display {i + 1}  {size}", str(i)) for i, size in displays], "display"),
         row("Video size", "pick", [(label, str(h)) for label, h in VIDEO_HEIGHTS], "video_height"),
         row("Encoder", "pick", ENCODERS, "encoder"),

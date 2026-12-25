@@ -27,7 +27,7 @@ MENU_TIPS = {
     "Help": "Getting started, every key, and the user guide",
     "Settings": "Controller, video capture, feedback, keys and more",
     "Record": "Record a new take from your controller ({hot_toggle_recording}, even while the game has focus). "
-              "Also captures the screen if Record video is on in Settings",
+              "Also captures the screen, and the game's sound, if they're on in Settings",
     "Play": "Play or pause ({toggle_playback} in this window, {hot_play} / {hot_pause} in game)",
     "Restart": "Back to the first frame ({restart_playback} in this window, {hot_restart_playback} in game). "
                "While practising this starts a fresh attempt",

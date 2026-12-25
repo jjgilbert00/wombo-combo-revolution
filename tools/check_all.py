@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI_CHECKS = ("smoke", "displays", "overlay", "export", "hub")
+ALONE = ("sound",)  # Records the screen, so nothing else may be on it.
 
 
 def run(name, *command):
@@ -30,20 +31,21 @@ def main():
     quick = [("static checks", os.path.join("tools", "static_check.py"), ROOT)]
     quick += [(name, "-m", "unittest", "discover", "-s", "tests", "-t", "tests", "-p", name) for name in tests]
     harness = os.path.join("tools", "ui_check", "harness.py")
-    ui = [] if "--unit" in sys.argv else [
-        (f"UI check {check}", harness, os.path.join("tools", "ui_check", "checks", check + ".py"), ROOT) for check in UI_CHECKS]
+    ui, alone = ([] if "--unit" in sys.argv else [
+        (f"UI check {check}", harness, os.path.join("tools", "ui_check", "checks", check + ".py"), ROOT) for check in checks]
+        for checks in (UI_CHECKS, ALONE))
     failed = []
     # The UI checks go by the clock, so they don't share the computer with the unit tests, and only a
     # few run at once.
     cores = os.cpu_count() or 2
-    for jobs, at_once in ((quick, max(1, cores // 2)), (ui, max(1, min(3, cores // 4)))):
+    for jobs, at_once in ((quick, max(1, cores // 2)), (ui, max(1, min(3, cores // 4))), (alone, 1)):
         with ThreadPoolExecutor(1 if "--serial" in sys.argv else at_once) as pool:
             for done in as_completed([pool.submit(run, *job) for job in jobs]):
                 name, code, out, err, seconds = done.result()
                 print(f"{'ok  ' if not code else 'FAIL'} {name} ({seconds:.0f} s)", flush=True)
                 if code:
                     failed.append(name)
-                if jobs is ui:
+                if jobs is not quick:
                     keep = [line for line in out.splitlines() if line.startswith(("FAIL", "Traceback", "  ")) or "Error" in line]
                     print("".join(f"     {line}\n" for line in keep if code) +
                           f"     {sum(line.startswith('PASS') for line in out.splitlines())} passed", flush=True)
