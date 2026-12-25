@@ -6,6 +6,9 @@ together that do something of their own, drawn as a labelled badge in place of t
 recording picks a profile and says which of its recorded buttons is which action (its "action
 layout"); the profile's default layout is the game's usual one for an Xbox controller.
 
+A profile's key, action names and default layout are the hub's for that game (combos/seed/catalog.py
+there), so a recording shared from here says the same there.
+
 The icons are drawn here, not taken from the game.
 """
 from PIL import Image, ImageDraw, ImageFont
@@ -15,11 +18,12 @@ MEDIUM = (255, 204, 51)
 HEAVY = (255, 82, 82)
 DRIVE = (92, 214, 118)
 NEUTRAL = (160, 160, 170)
+DASH = (199, 199, 217)
 
 GAMES = {
     "sf6": {
         "name": "Street Fighter 6",
-        "actions": {  # name: (kind, colour), in display order
+        "actions": {  # name: (kind, colour), in display order. Kinds: punch, kick, letters, badge.
             "LP": ("punch", LIGHT), "MP": ("punch", MEDIUM), "HP": ("punch", HEAVY),
             "LK": ("kick", LIGHT), "MK": ("kick", MEDIUM), "HK": ("kick", HEAVY),
         },
@@ -32,20 +36,74 @@ GAMES = {
         # MP+MK straight after a normal is a Drive Rush Cancel rather than a Drive Parry.
         "after_normal": {"DP": ("DRC", 20)},  # name: (name instead, within this many frames of a normal)
         "default_layout": {"X": "LP", "Y": "MP", "RB": "HP", "A": "LK", "B": "MK", "RT": "HK"},
+        # Playing on the PC's keyboard (keys.py): the game's own keys. WASD and the arrows always move.
+        "keys": {"u": "LP", "i": "MP", "o": "HP", "j": "LK", "k": "MK", "l": "HK"},
+        "keys_hint": "[b]U I O[/b] punch, [b]J K L[/b] kick",
+    },
+    "marvel-tokon": {
+        "name": "Marvel Tokon: Fighting Souls",
+        "actions": {
+            "L": ("letters", (79, 195, 255)), "M": ("letters", (255, 210, 63)), "H": ("letters", (255, 77, 94)),
+            "U": ("letters", (180, 107, 255)),  # Unique
+            "A": ("letters", (62, 224, 107)),  # Assemble: assists, and with L a counter or crossover
+            "QS": ("letters", (255, 138, 31)),  # Quick Skill
+            "DASH": ("badge", DASH), "SWAP": ("badge", (95, 227, 208)),
+        },
+        # None named: what its button pairs do depends on more than the buttons (L+A is a counter, or a
+        # crossover while guarding).
+        "combos": [],
+        "after_normal": {},
+        "default_layout": {"X": "L", "Y": "M", "B": "H", "A": "A", "RB": "U", "RT": "QS", "LB": "DASH", "LT": "SWAP"},
+        # The app's choice: the game's own PC keys aren't documented.
+        "keys": {"u": "L", "i": "M", "o": "H", "j": "U", "k": "A", "l": "QS", "m": "DASH", ",": "SWAP"},
+        "keys_hint": "[b]U I O[/b] attack, [b]J[/b] Unique, [b]K[/b] Assemble, [b]L[/b] Quick Skill, [b]M[/b] dash, "
+                     "[b],[/b] swap",
+    },
+    "2xko": {
+        "name": "2XKO",
+        "actions": {
+            "L": ("letters", (220, 176, 255)), "M": ("letters", (189, 125, 255)), "H": ("letters", (154, 107, 255)),
+            "S1": ("letters", (63, 196, 255)), "S2": ("letters", (255, 77, 77)), "T": ("letters", (205, 242, 92)),
+            "DASH": ("badge", DASH), "PARRY": ("badge", (255, 179, 71)),
+        },
+        "combos": [
+            (("S1", "S2"), "ULT", (255, 214, 90)),
+            (("T", "S1"), "BREAK", (205, 242, 92)), (("T", "S2"), "BREAK", (205, 242, 92)),
+            *[((special, attack), f"SUPER{n}", colour) for n, special, colour in
+              ((1, "S1", (63, 196, 255)), (2, "S2", (255, 77, 77))) for attack in ("L", "M", "H")],
+            (("M", "H"), "THROW", NEUTRAL), (("L", "M"), "DASH", DASH), (("L", "H"), "PARRY", (255, 179, 71)),
+        ],
+        # Combos here roll from one attack into the next, so buttons are only a combination when they go
+        # down within this many frames of each other, not when one's still held from the move before.
+        "together": 2,
+        "after_normal": {},
+        "default_layout": {"X": "L", "Y": "M", "B": "H", "A": "T", "LT": "S1", "RT": "S2", "LB": "DASH", "RB": "PARRY"},
+        # The game's own keys, except Dash and Parry, which are optional there.
+        "keys": {"j": "L", "k": "M", "l": "H", "m": "S1", ",": "S2", ".": "T", "u": "DASH", "i": "PARRY"},
+        "keys_hint": "[b]J K L[/b] attack, [b]M ,[/b] specials, [b].[/b] tag, [b]U[/b] dash, [b]I[/b] parry",
     },
 }
 
 
-def to_actions(game, layout, buttons, after_normal=False):
+def keyboard(game):
+    """(keys, hint) for playing a game on the keyboard: {key: action}, and which keys do what for the
+    player. A game the app doesn't know gets Street Fighter 6's."""
+    profile = GAMES.get(game) or GAMES["sf6"]
+    return profile["keys"], profile["keys_hint"]
+
+
+def to_actions(game, layout, buttons, after_normal=False, together=lambda buttons: True):
     """The actions for recorded buttons pressed together: combinations first (each button used
     once), then single actions, in the game's order. Buttons with no action in the layout are
-    left out. after_normal says a normal attack was just pressed (for context-dependent names)."""
+    left out. after_normal says a normal attack was just pressed (for context-dependent names), and
+    together(buttons) whether buttons that are down went down together, or make no combination."""
     profile = GAMES[game]
-    actions = {layout[button] for button in buttons if button in layout}
+    actions = {layout[button]: button for button in buttons if button in layout}
     shown = []
     for parts, name, _ in profile["combos"]:
-        if all(part in actions for part in parts):
-            actions -= set(parts)
+        if all(part in actions for part in parts) and together([actions[part] for part in parts]):
+            for part in parts:
+                del actions[part]
             if after_normal and name in profile["after_normal"]:
                 name = profile["after_normal"][name][0]
             shown.append(name)
@@ -55,6 +113,11 @@ def to_actions(game, layout, buttons, after_normal=False):
 def normal_window(game):
     """How far back to look for a normal attack, for names that depend on it (0 if none do)."""
     return max((frames for _, frames in GAMES[game]["after_normal"].values()), default=0)
+
+
+def together_window(game):
+    """How many frames apart a combination's buttons can go down (0 if being down at once is enough)."""
+    return GAMES[game].get("together", 0)
 
 
 def _colour_of(game, name):
@@ -101,24 +164,33 @@ def _foot(draw, s, colour):
         draw.line([x, s * (0.46 + i * 0.02), x + s * 0.03, s * (0.53 + i * 0.02)], fill=DARK, width=line)
 
 
+def _letters(draw, s, colour, name, font_path):
+    """The button's own name, as the game writes it on its button."""
+    font = ImageFont.truetype(font_path, int(s * (0.62 if len(name) == 1 else 0.46)))
+    draw.text((s / 2, s / 2), name, font=font, fill=colour, anchor="mm")
+
+
 def draw_action_icon(game, name, size, font_path):
-    """An RGBA icon for an action: a fist or foot in its strength's colour on a dark disc, or for a
-    combination, its name on a badge in its colour."""
+    """An RGBA icon for an action: a fist, a foot or the button's letters in its colour on a dark
+    disc, or for a combination (or an action that isn't an attack), its name on a badge in its colour."""
     scale = 4
     s = size * scale
     image = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     colour = _colour_of(game, name)
-    profile = GAMES[game]
-    if name in profile["actions"]:
+    kind = GAMES[game]["actions"].get(name, ("badge",))[0]
+    if kind != "badge":
         draw.ellipse([s * 0.0, s * 0.0, s * 1.0, s * 1.0], fill=DARK)  # A dark rim around the coloured ring.
         draw.ellipse([s * 0.07, s * 0.07, s * 0.93, s * 0.93], fill=DARK, outline=colour + (255,),
                      width=max(2, s // 16))
-        (_fist if profile["actions"][name][0] == "punch" else _foot)(draw, s, colour + (255,))
+        if kind == "letters":
+            _letters(draw, s, colour + (255,), name, font_path)
+        else:
+            (_fist if kind == "punch" else _foot)(draw, s, colour + (255,))
     else:
         draw.rounded_rectangle([s * 0.02, s * 0.14, s * 0.98, s * 0.86], radius=s * 0.18, fill=colour + (255,),
                                outline=(20, 20, 24, 255), width=max(2, s // 20))
-        font_size = int(s * (0.5 if len(name) <= 2 else 0.38 if len(name) == 3 else 0.24))
+        font_size = int(s * (0.5 if len(name) <= 2 else 0.38 if len(name) == 3 else 0.24 if len(name) < 6 else 0.21))
         font = ImageFont.truetype(font_path, font_size)
         draw.text((s / 2, s / 2), name, font=font, fill=(20, 20, 24, 255), anchor="mm")
     return image.resize((size, size), Image.LANCZOS)

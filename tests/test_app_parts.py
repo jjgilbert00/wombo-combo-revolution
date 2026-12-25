@@ -209,6 +209,14 @@ class Keys(unittest.TestCase):
         self.assertEqual(keys.keyboard_state({"i"}, layout, {"Y": "LB", "LB": "Y"}), {"direction": 5, "LB": 1})
         self.assertIsNone(keys.keyboard_state(set(), layout, {}))
 
+    def test_each_game_has_its_own_keys(self):
+        self.assertEqual(keys.keyboard_state({"down", "m"}, None, {}, "2xko"), {"direction": 2, "LT": 1})  # 2S1
+        self.assertEqual(keys.keyboard_state({"l"}, None, {}, "marvel-tokon"), {"direction": 5, "RT": 1})  # QS
+        self.assertEqual(keys.keyboard_state({"i"}, None, {}, None), {"direction": 5, "Y": 1})  # No game: SF6's.
+        self.assertEqual([keys.game_key(ord(key), "2xko") for key in "wm.o"], ["up", "m", ".", None])
+        self.assertIsNone(keys.game_key(ord("m"), "sf6"))  # Still a shortcut there.
+        self.assertEqual(keys.game_key(274, "sf6"), "down")
+
 
 class Samples(unittest.TestCase):
     def test_every_sample_presses_only_what_it_asks_for(self):

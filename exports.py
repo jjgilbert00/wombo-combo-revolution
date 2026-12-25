@@ -61,7 +61,6 @@ def _frames(app, size, count, overlay):
         display = InputListLayout()
         display.lanes_shown = {"meter", "target", "keys"}
         display.show_notes, display.show_live, display.minimal = app.input_list_layout.show_notes, False, overlay
-        display.textures.buttons.game = copy.get_game()[0]
         display.set_lookahead(lookahead)
     background = (0, 0, 0, 0) if overlay else (*theme.BACKGROUND, 1)
     delay = app.settings.overlay_delay if overlay else 0

@@ -7,6 +7,7 @@ code that does things.
 import time
 
 import theme
+from games import keyboard
 from keys import fill
 from sampler import FPS
 from theme import markup
@@ -25,7 +26,10 @@ COACH = (
     "{controller}"
 )
 
-KEYBOARD_HINT = "[b]WASD[/b] moves, [b]U I O[/b] punch, [b]J K L[/b] kick"
+
+def _keyboard_hint(app):
+    """Which keys play the open recording's game."""
+    return f"[b]WASD[/b] moves, {keyboard(app.playalong_controller.get_game()[0])[1]}"
 
 
 def format_time(frames):
@@ -55,7 +59,7 @@ def card(app):
             note = f"Using [b]{app.sampler.reader.name}[/b]: press a button and it shows up under the line."
         else:
             note = (f"{markup('No controller found.', theme.WARNING, bold=True)} Plug one in (it's picked up by "
-                    "itself), or play on the keyboard: [b]WASD[/b] to move, [b]U I O[/b] punches, [b]J K L[/b] kicks.")
+                    f"itself), or play on the keyboard: {_keyboard_hint(app)}.")
         return fill(COACH.format(controller=note.replace("{", "{{").replace("}", "}}"))), (("Start", app.play, True), ("Not now", app.skip_coaching, False))
     return "", ()
 
@@ -83,7 +87,7 @@ def hint(app):
         return f"[b]Get ready.[/b] The first input reaches the line in {lead / FPS:.1f}s."
     if status.playing:
         if status.practice:
-            keys = "" if _has_controller(app) else f" No controller: {KEYBOARD_HINT}."
+            keys = "" if _has_controller(app) else f" No controller: {_keyboard_hint(app)}."
             return fill("[b]Practising.[/b] Press each input as it reaches the line. [b]Start[/b] / "
                         "[b]{toggle_playback}[/b] pauses, [b]Back[/b] / [b]{restart_playback}[/b] starts over.") + keys
         return fill("[b]Reviewing[/b] your attempt against the recording. [b]{toggle_practice}[/b] goes back to "

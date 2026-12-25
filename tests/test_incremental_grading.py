@@ -50,7 +50,7 @@ class IncrementalGrading(unittest.TestCase):
             target = random_track(160, rng)
             controller = PlayalongController()
             controller.set_input_track(target, key_inputs=random_key_inputs(target, rng))
-            controller.set_game(rng.choice((None, "sf6")))
+            controller.set_game(rng.choice((None, "sf6", "2xko", "marvel-tokon")))
             controller.set_input_rules("guile" if seed % 3 == 0 else None, strict=seed % 4 == 0)
             controller.set_lead_in(0)
             controller.play()

@@ -47,7 +47,8 @@ input as it reaches the white line. That's all there is to it. A verdict pops up
 ![A pass's result](images/pass-result.png)
 
 No controller? Play on the keyboard with SF6's PC layout: **WASD** or the arrow keys to move,
-**U I O** for light, medium and heavy punch, **J K L** for kicks.
+**U I O** for light, medium and heavy punch, **J K L** for kicks. [Other games](#playing-on-the-keyboard)
+have keys of their own.
 
 **To practise a combo someone recorded:**
 
@@ -178,9 +179,9 @@ In a tall window the list grows to fill it.
   **EARLY -1** or **LATE +2** (frames outside the window), or **MISS**. When the pass ends, a
   banner gives its score and what went wrong, or **PERFECT** and how many in a row, plus your
   best for the recording.
-- **Keyboard.** Without a controller, **WASD** or the arrows move and **U I O / J K L** are the
-  punches and kicks. While a pass is playing the letters play; when paused they're the usual
-  shortcuts.
+- **Keyboard.** Without a controller, **WASD** or the arrows move and letters are the buttons: which
+  ones depends on [the game](#playing-on-the-keyboard). While a pass is playing the letters play; when
+  paused they're the usual shortcuts.
 - **Loop.** With **Loop on**, the recording repeats. Each pass starts fresh, and the pass you just
   finished is kept in [Recent attempts](#reviewing-your-attempts).
 
@@ -293,7 +294,9 @@ Combo reads your inputs, and marks key inputs, by the recording's game's **input
   direction of a motion, buttons on the same frame. It's saved with the recording.
 
 Games without rules of their own get the ones that hold for any game: neutral is neutral, presses a
-couple of frames apart are together, and motions are recognised by name.
+couple of frames apart are together, and motions are recognised by name. Marvel Tokon: Fighting Souls and
+2XKO use those for now too, with their characters to pick from: nobody has documented what else those games
+let through, so down-back + H doesn't count as down + H there unless you add it.
 
 #### Changing the rules
 
@@ -368,8 +371,39 @@ comes straight after a normal attack (it cancels the normal) and as a Drive Parr
 That's worked out from the recording, so treat it as a close guide rather than the game's own
 verdict.
 
+For Marvel Tokon: Fighting Souls, each button is shown by its name, in its own colour:
+
+| Shown as | Is | Xbox button |
+|---|---|---|
+| **L** / **M** / **H** | Light / Medium / Heavy | X / Y / B |
+| **U** | Unique | RB |
+| **A** | Assemble | A |
+| **QS** | Quick Skill | RT |
+| **DASH** / **SWAP** badge | Dash / swap character | LB / LT |
+
+Buttons pressed together are shown as themselves (`L` and `A`, say), since what they do there can depend
+on what else is going on.
+
+For 2XKO:
+
+| Shown as | Is | Xbox button |
+|---|---|---|
+| **L** / **M** / **H** | Light / Medium / Heavy | X / Y / B |
+| **S1** / **S2** | Special 1 / Special 2 | LT / RT |
+| **T** | Tag | A |
+| **DASH** badge | Dash | LB, or Light + Medium |
+| **PARRY** badge | Parry | RB, or Light + Heavy |
+| **THROW** badge | Throw | Medium + Heavy |
+| **SUPER1** / **SUPER2** badge | A super | Special 1 / Special 2 + Light, Medium or Heavy |
+| **ULT** badge | Ultimate | Special 1 + Special 2 |
+| **BREAK** badge | Break | Tag + Special 1 or Special 2 |
+
+2XKO's buttons only count as together when they go down within 2 frames of each other. Holding Light while
+you press Medium is two attacks, not a dash. Dash and Parry buttons are optional in 2XKO, so yours may be
+elsewhere: set the layout as below.
+
 **Which button is which action** depends on the layout the recording was made with. By default
-that's SF6's Xbox Classic layout. If the recording used another layout, set it once in
+that's the game's usual Xbox layout (Classic, for SF6). If the recording used another layout, set it once in
 **Edit > Game and character...**: pick the game, then the action for each recorded button (unused
 buttons are greyed). Giving an action to a button takes it off the one that had it. **Default
 layout** puts the usual one back. It's saved with the recording.
@@ -380,6 +414,18 @@ This is about the recording's layout. If *you* play with a different layout, tha
 New recordings, and older ones that don't say, use *Settings > Game for new recordings*
 (Street Fighter 6 unless you change it). The icons are drawn by Wombo Combo, not taken from the
 game.
+
+### Playing on the keyboard
+
+**WASD** or the arrows move in every game. The buttons follow the recording's game:
+
+| Game | Keys |
+|---|---|
+| Street Fighter 6 | **U I O** punches, **J K L** kicks (its own PC keys) |
+| Marvel Tokon: Fighting Souls | **U I O** Light, Medium, Heavy; **J** Unique, **K** Assemble, **L** Quick Skill, **M** dash, **,** swap |
+| 2XKO | **J K L** Light, Medium, Heavy; **M** Special 1, **,** Special 2, **.** Tag (its own PC keys); **U** dash, **I** parry |
+
+A recording with no game uses Street Fighter 6's.
 
 ## Notes
 
@@ -614,8 +660,8 @@ puts them back.
 
 Each action can have a **hotkey**, which works even while the game has focus, and a **shortcut**,
 which works in the app's window. Hotkeys need an F key, Ctrl or Alt, so they don't go off while you
-type or play. Keys used to play on the keyboard (W A S D, U I O, J K L) still play while you practise
-on the keyboard; as shortcuts, they work when you aren't.
+type or play. Keys used to [play on the keyboard](#playing-on-the-keyboard) (W A S D, U I O, J K L, and M
+in some games) still play while you practise on the keyboard; as shortcuts, they work when you aren't.
 
 **In game.** These work even while the game window has focus:
 
