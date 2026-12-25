@@ -79,6 +79,7 @@ class MenuBar(BoxLayout):
         edit_menu.add_item("Game and character...", app.edit_game_actions)
         edit_menu.add_item("Input rules...", app.edit_input_rules)
         edit_menu.add_item("Remap buttons...", app.remap_buttons)
+        edit_menu.add_item("My controls...", app.edit_my_controls)
         edit_menu.add_separator()
         edit_menu.add_item("Flip sides (recorded on the right)", app.flip_recording)
         edit_menu.add_item("Clean recording (presses only)", app.clean_track)

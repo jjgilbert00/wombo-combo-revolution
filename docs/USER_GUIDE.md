@@ -422,12 +422,35 @@ the one that had it. **Default layout** puts the usual one back. It's saved with
 A button with no action in the layout is shown as the button itself, and written in brackets, like
 `2(LB)`. An action the app hasn't heard of is shown by its name.
 
-This is about the recording's layout. If *you* play with a different layout, that's what
-[Remapping buttons](#remapping-buttons) is for, and the two work together.
+This is about the recording's layout. If *you* play on other buttons, set [My controls](#my-controls) once.
 
 New recordings, and older ones that don't say, use *Settings > Game for new recordings*
 (Street Fighter 6 unless you change it). The icons are drawn by Wombo Combo, not taken from the
 game.
+
+### My controls
+
+If you've changed your buttons in a game, tell the app once in **Edit > My controls...** (it's in Settings
+too). Pick the game, then **Press them in order**: it asks for each action and you press your button for it
+on the controller. **No button for this** skips one you don't use. To change a single button, click it and
+press the new one. If you play on the game's own Xbox layout, choose **Usual layout**. From then on:
+
+- **New recordings** are labelled with your controls. So is a take you haven't saved yet when you set them.
+- **Other people's recordings** are shown, scored and demoed on your buttons. The recording's Medium Punch
+  is on your Medium Punch, whatever they pressed. The status bar says *On your controls*.
+- If a recording uses an action you have no button for, or the other kind of controls (Modern when you play
+  Classic), the app says so when it opens.
+
+**Recordings you made before setting this** may have the usual layout on them, though you played on yours.
+They'd be moved to the wrong buttons, so open each, choose **My controls** in *Edit > Game and character...*,
+and save.
+
+### Remapping buttons
+
+**Edit > Remap buttons...** changes the buttons of one recording by hand, for a game the app doesn't know, say.
+Pick the button you press for each recorded one. It's saved with the recording and used instead of My
+controls. **Reset to recorded** shows the buttons as they were pressed, and **My controls** goes back to
+following yours.
 
 ### Playing on the keyboard
 

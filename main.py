@@ -59,13 +59,14 @@ import input_rules
 from rule_edits import RulesSession
 import help_content
 import keys
+import my_controls
 import track_file
 from jobs import Jobs
 from overlay import Overlay
 from settings import Settings, dialog_columns
 from layouts.dialogs import (
     AttemptsPopup, ButtonMapPopup, GameActionsPopup, HelpPopup, HubPopup, InputRulesPopup, KeyInputPopup, KeysPopup,
-    NotePopup, SettingsPopup
+    MyControlsPopup, NotePopup, SettingsPopup
 )
 from layouts.menu_bar import MenuBar
 from layouts.ui_kit import Menu, StatusBar
@@ -624,11 +625,57 @@ class WomboComboApp(App):
         track = controller.get_input_track()
         used = {button: sum(1 for i, frame in enumerate(track) if frame[button] and (i == 0 or not track[i - 1][button]))
                 for button in LIST_BUTTON_ORDER}
-        ButtonMapPopup(full_map(controller.get_button_map()), used, self.set_button_map).open()
+        mine = full_map(self._my_button_map()) if controller.get_game()[0] in self.my_controls() else None
+        ButtonMapPopup(full_map(controller.get_button_map()), used, self.set_button_map, mine=mine).open()
 
     def set_button_map(self, mapping):
         self.playalong_controller.set_button_map(mapping)
         self.unsaved_edits = True
+
+    # ---- The player's own controls (my_controls.py) ----------------------------------------------
+
+    def my_controls(self):
+        """{game: {button: action}}, for the games the player has set up."""
+        return my_controls.from_setting(self.settings.my_controls)
+
+    def _my_button_map(self):
+        """The map from the open recording's buttons to the player's own controls ({} without any)."""
+        game, layout = self.playalong_controller.get_game()
+        return my_controls.button_map(game, layout, self.my_controls().get(game))
+
+    def on_my_controls(self):
+        """Whether the recording's button map is the one the player's controls give it. One set by hand
+        isn't, and is left alone."""
+        return self.playalong_controller.get_button_map() == self._my_button_map()
+
+    def edit_my_controls(self):
+        """Opens the player's own controls, for the open recording's game to start with."""
+        if self.playalong_controller.is_recording():
+            self.flash("Stop recording to change your controls", "warning")
+            return
+        game = self.playalong_controller.get_game()[0] or self.default_game() or next(iter(GAMES))
+
+        def listen(heard):
+            """heard(button) for each press on the controller while the app is in front; None to stop."""
+            self.sampler.on_press = heard and (
+                lambda name: Clock.schedule_once(lambda dt: self.app_focused() and heard(name)))
+
+        MyControlsPopup(game, self.my_controls(), self.set_my_controls, listen).open()
+
+    def set_my_controls(self, game, layout):
+        """The player's layout for a game ({} for none). The open recording follows, unless its buttons
+        were mapped by hand; a take that isn't saved yet (or is being recorded) is made on these buttons,
+        so it's labelled with them."""
+        controller = self.playalong_controller
+        followed = self.on_my_controls()
+        controls = self.my_controls()
+        controls[game] = dict(layout)
+        self.settings.set("my_controls", my_controls.to_setting(controls), write=True)
+        own_take = self.unsaved_take or controller.is_recording()
+        if own_take and layout and controller.get_game()[0] == game:
+            controller.set_game(game, layout)
+        if followed:
+            controller.set_button_map(self._my_button_map())
 
     def toggle_practice(self):
         practice = not self.playalong_controller.is_practicing()
@@ -779,7 +826,8 @@ class WomboComboApp(App):
             return
         self._set_track_path(None)
         self.unsaved_take = self.unsaved_edits = False
-        self.set_game(self.default_game(), None, mark_edited=False)
+        game = self.default_game()
+        self.set_game(game, self.my_controls().get(game), mark_edited=False)  # It's played on their buttons.
         self.playalong_controller.pause()
         self.capture_path = None
         frame_sink = None
@@ -851,6 +899,7 @@ class WomboComboApp(App):
             return
         self.unsaved_take = self.unsaved_edits = False
         self.playalong_controller.clear_track()
+        self.set_game(self.default_game(), self.my_controls().get(self.default_game()), mark_edited=False)
         self.message = None  # "Opened..." isn't so any more.
         self.set_selection(None)
         self.capture_path = None
@@ -915,6 +964,8 @@ class WomboComboApp(App):
                                                   data.get("key_inputs"), data.get("saved_attempts"),
                                                   data.get("button_map"), data.get("recorded_side"))
         self.set_game(data.get("game", self.default_game()), data.get("action_layout"), mark_edited=False)
+        if not data.get("button_map"):  # One that was set by hand is kept.
+            self.playalong_controller.set_button_map(self._my_button_map())
         rules = data.get("input_rules") or {}
         self.playalong_controller.set_input_rules(data.get("character"), rules.get("strict"))
         self.playalong_controller.set_rule_changes({key: value for key, value in rules.items() if key != "strict"})
@@ -928,7 +979,20 @@ class WomboComboApp(App):
         self.show_display("list")
         if not self.playalong_controller.is_practicing():
             self.toggle_practice()
-        self.flash(f"Opened {os.path.basename(path)}", "info", 6)
+        self._say_opened(os.path.basename(path))
+
+    def _say_opened(self, name):
+        """What was opened, and what the player's own controls make of it."""
+        controller = self.playalong_controller
+        game, layout = controller.get_game()
+        used = {button for frame in controller.get_input_track() for button in LIST_BUTTON_ORDER if frame[button]}
+        problem = my_controls.cant_play(game, layout, self.my_controls().get(game), used)
+        if problem:
+            self.flash(f"Opened {name}. {problem}", "warning", 10)
+        elif controller.get_button_map() and self.on_my_controls():
+            self.flash(f"Opened {name}, shown on your controls", "info", 6)
+        else:
+            self.flash(f"Opened {name}", "info", 6)
 
     def open_given(self, given):
         """Opens what the app was started with: a recording's file, or a link on the hub."""
@@ -1060,10 +1124,13 @@ class WomboComboApp(App):
             rules["strict"] = True
         if not game and self.other_game:
             game, action_layout = self.other_game
+        # A map from the player's controls is worked out again on opening. One set by hand is saved for
+        # every button, so that even "no change" is kept.
+        button_map = {} if self.on_my_controls() else full_map(controller.get_button_map())
         return {"inputs": controller.get_input_track(),
                 "attempt": attempt if any(frame is not None for frame in attempt) else None,
                 "notes": controller.get_notes(), "key_inputs": controller.get_key_inputs(),
-                "saved_attempts": controller.get_saved(), "button_map": controller.get_button_map(),
+                "saved_attempts": controller.get_saved(), "button_map": button_map,
                 "game": game, "action_layout": action_layout if game else None,
                 "character": character, "input_rules": {key: value for key, value in rules.items() if value} or None,
                 "recorded_side": controller.get_recorded_side()}
@@ -1204,7 +1271,10 @@ class WomboComboApp(App):
         """The recording's game and action layout (None for the game's usual one)."""
         # A game the app has no profile for still goes back into the file: the hub knows it.
         self.other_game = (game, action_layout) if game and game not in GAMES else None
+        followed = mark_edited and self.on_my_controls()
         self.playalong_controller.set_game(game, action_layout)
+        if followed:
+            self.playalong_controller.set_button_map(self._my_button_map())
         self._release_keys()  # Another game's keys may be other buttons.
         if mark_edited:
             self.unsaved_edits = True
@@ -1238,7 +1308,7 @@ class WomboComboApp(App):
         current_game, current_layout = controller.get_game()
         GameActionsPopup(current_game, current_layout, used, lambda game, layout: self.set_game(game, layout),
                          {key: input_rules.pack_characters(key) for key in GAMES}, controller.get_input_rules()[0],
-                         self.set_character).open()
+                         self.set_character, self.my_controls()).open()
 
     def set_character(self, character):
         """The recording's character, for its game's input rules (a character's own moves)."""
@@ -1312,7 +1382,7 @@ class WomboComboApp(App):
     def open_settings_popup(self):
         readers = self.select_controller()
         SettingsPopup(dialog_columns(self, readers, list_displays() or [(0, "")], GAMES),
-                      [("Change keys...", self.open_keys)]).open()
+                      [("My controls...", self.edit_my_controls), ("Change keys...", self.open_keys)]).open()
 
 
 if __name__ == "__main__":

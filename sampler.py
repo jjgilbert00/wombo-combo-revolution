@@ -3,6 +3,7 @@ import time
 import logging
 
 from controller import get_neutral_controller_state
+from input_list import LIST_BUTTON_ORDER
 from timing import PreciseSleeper
 
 logger = logging.getLogger(__name__)
@@ -30,10 +31,13 @@ class InputSampler:
         self.fps = fps
         self.reader = None  # Swapped by the UI thread; any object with poll() -> dict | None.
         # Optional: extra() -> dict | None of more input to merge in (e.g. the keyboard), and
-        # on_menu(name) called when Start or Back is pressed (from the sampler thread).
+        # on_menu(name) called when Start or Back is pressed, and on_press(button) when one of the
+        # controller's other buttons is, however briefly (both from the sampler thread).
         self.extra = None
         self.on_menu = None
+        self.on_press = None
         self._menu = (False, False)
+        self._last = get_neutral_controller_state()
         self.stats = SamplerStats()
         self._stop = threading.Event()
         self._thread = None
@@ -56,6 +60,11 @@ class InputSampler:
             if now and not before and self.on_menu:
                 self.on_menu(name)
         self._menu = menu
+        on_press, last, self._last = self.on_press, self._last, state
+        if on_press:
+            for name in LIST_BUTTON_ORDER:
+                if state.get(name) and not last.get(name):
+                    on_press(name)
         extra = self.extra() if self.extra else None
         if extra:
             state = dict(state)

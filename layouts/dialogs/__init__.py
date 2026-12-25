@@ -7,8 +7,9 @@ from layouts.dialogs.hub import HubPopup
 from layouts.dialogs.input_rules import InputRulesPopup
 from layouts.dialogs.key_input import KeyInputPopup
 from layouts.dialogs.keys import KeysPopup
+from layouts.dialogs.my_controls import MyControlsPopup
 from layouts.dialogs.note import NotePopup
 from layouts.dialogs.settings import SettingsPopup
 
 __all__ = ["AttemptsPopup", "ButtonMapPopup", "GameActionsPopup", "HelpPopup", "HubPopup", "InputRulesPopup",
-           "KeyInputPopup", "KeysPopup", "NotePopup", "SettingsPopup"]
+           "KeyInputPopup", "KeysPopup", "MyControlsPopup", "NotePopup", "SettingsPopup"]

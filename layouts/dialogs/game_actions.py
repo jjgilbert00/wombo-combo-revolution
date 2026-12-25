@@ -20,11 +20,13 @@ class GameActionsPopup(Dialog):
     """Picks the recording's game, its control scheme there (SF6's Classic or Modern) and which
     recorded button is which of its actions, so the input list can show actions (a medium punch, a
     Drive Impact) instead of buttons, and its character, for the game's input rules (a character's own
-    moves). Changes apply at once through on_change(game, layout) and on_character(character)."""
+    moves). Changes apply at once through on_change(game, layout) and on_character(character). mine is
+    the player's own controls ({game: layout}): what a game or a scheme starts with, if they're set."""
 
     ROW_HEIGHT = dp(34)
 
-    def __init__(self, game, layout, used, on_change, characters=None, character=None, on_character=None, **kwargs):
+    def __init__(self, game, layout, used, on_change, characters=None, character=None, on_character=None, mine=None,
+                 **kwargs):
         from images import get_standard_button_icon
         super().__init__(size_hint=(None, None), size=(dp(520), dp(198) + self.ROW_HEIGHT * 11),
                          background="", background_color=(0, 0, 0, 0.5), **kwargs)
@@ -32,6 +34,7 @@ class GameActionsPopup(Dialog):
         self.game, self.layout = game, dict(layout)
         self.scheme = scheme_of(game, layout) if game else None
         self.on_change = on_change
+        self.mine = mine or {}
         self.spinners = {}
         self._updating = False
         panel = BoxLayout(orientation="vertical", padding=dp(16), spacing=dp(6))
@@ -73,6 +76,8 @@ class GameActionsPopup(Dialog):
             panel.add_widget(row)
         actions_row = BoxLayout(size_hint_y=None, height=dp(32), spacing=dp(8))
         actions_row.add_widget(button("Default layout", self._reset))
+        self.mine_button = button("My controls", self._use_mine, tooltip="For a recording you made on your own buttons")
+        actions_row.add_widget(self.mine_button)
         actions_row.add_widget(Widget())
         actions_row.add_widget(button("Done", self.dismiss, "primary"))
         panel.add_widget(actions_row)
@@ -96,6 +101,7 @@ class GameActionsPopup(Dialog):
         self.character_spinner.values = [NO_CHARACTER] + sorted(names.values())
         self.character_spinner.text = names.get(self.character, NO_CHARACTER)
         self.character_spinner.disabled = not names
+        self.mine_button.disabled = not self.mine.get(self.game)
         self._updating = False
 
     def _choose_game(self, name):
@@ -106,7 +112,7 @@ class GameActionsPopup(Dialog):
             self.game = game
             self.character = None  # Characters belong to a game.
             self.scheme = None
-            self._reset()
+            self._start()
 
     def _choose_scheme(self, name):
         if self._updating:
@@ -114,7 +120,7 @@ class GameActionsPopup(Dialog):
         scheme = next(key for key, value in GAMES[self.game]["schemes"].items() if value["name"] == name)
         if scheme != self.scheme:
             self.scheme = scheme
-            self._reset()
+            self._start()
 
     def _choose(self, recorded, action):
         if self._updating:
@@ -134,6 +140,19 @@ class GameActionsPopup(Dialog):
         self.character = next((key for key, value in names.items() if value == name), None)
         if self.on_character:
             self.on_character(self.character)
+
+    def _start(self):
+        """The layout for a game or scheme just picked: the player's own, if they play it."""
+        mine = self.mine.get(self.game)
+        if mine and self.scheme in (None, scheme_of(self.game, mine)):
+            self._use_mine()
+        else:
+            self._reset()
+
+    def _use_mine(self):
+        self.layout = dict(self.mine[self.game])
+        self.scheme = scheme_of(self.game, self.layout)
+        self._changed()
 
     def _reset(self):
         """The usual layout for the control scheme picked (or the game's first)."""

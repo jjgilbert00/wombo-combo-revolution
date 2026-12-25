@@ -34,7 +34,7 @@ from your own. Screenshots and the log land in
 | `displays` | A practice pass in each of the three displays, the score banner, the hit flare |
 | `overlay` | Overlay mode's window size with and without the card, across displays, the see-through background, and putting the window back |
 | `export` | Exporting an input video (from the input list and the arrow lanes) and an overlay over a stand-in capture: a frame per recorded frame, the display drawn, the capture showing through |
-| `controls` | A recording's control scheme and layout: picking, saving and opening them again, and every button showing |
+| `controls` | A recording's control scheme and layout: picking, saving and opening them again, and every button showing; the player's own controls |
 | `sound` | Records a stand-in game that flashes and beeps, and checks the video has both together. Runs by itself: nothing else may be on the screen |
 | `hub` | Browsing, searching, opening, links and sharing against a stand-in hub (`tests/fake_hub.py`), and what's said when there's no hub |
 | `docshots` | Not a check: regenerates the user guide's screenshots in `docs/images/` |
@@ -51,6 +51,7 @@ one, copy a check: `steps(h)` is a generator that yields how long to wait betwee
 | `key_inputs.py` | What a key input is, whether an attempt does it, and grading (hit, early, late, miss) |
 | `input_list.py` | A track as runs of held input, and frame-by-frame matching |
 | `button_map.py` | Remapping a recording's buttons to the player's |
+| `my_controls.py` | The player's own layout per game, and the button map it gives a recording |
 | `games.py` | Game profiles: actions, combinations, layouts, and their icons |
 | `playalong.py` | The controller: playing, recording, practice scoring, runs and saved attempts, demos. Its state is private behind a lock |
 | `playalong_views.py` | What the displays are given to draw, from the controller's state |

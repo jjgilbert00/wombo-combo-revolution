@@ -17,8 +17,8 @@ press them as they arrive, and it shows exactly how early or late you were.
   own (**Ctrl+H**, or the Hub menu).
 - **Game actions** for Street Fighter 6, Marvel Tokon: Fighting Souls and 2XKO: what each input does in the
   game (a Drive Impact, a Quick Skill, a handshake Tag) instead of which button it was.
-- Notes, button remapping per recording, customisable keys, sample combos, and keyboard play when there's no
-  controller.
+- Notes, your own controls per game (recordings follow your buttons), customisable keys, sample combos, and
+  keyboard play when there's no controller.
 
 ## Getting it
 
