@@ -532,8 +532,8 @@ the `.mp4` saved next to it.
 recording's page opens it in the app. (This tells Windows, for your account only, that the app opens
 `wombocombo://` links. Turning it off undoes that.)
 
-**Which hub.** *Settings > Address* is the hub the app uses. It starts as `http://localhost:8000`, a
-hub running on your own computer; change it if yours is somewhere else.
+**Which hub.** *Settings > Address* is the hub the app uses. It starts as `https://wombocombohub.com`;
+change it if you use a hub of your own, such as `http://localhost:8000` for one on this computer.
 
 ## Videos and overlay mode
 
@@ -674,8 +674,8 @@ on the keyboard; as shortcuts, they work when you aren't.
 - **A demo hotkey seems to do nothing in game.** Listen for a low error beep: the reason is in the app's status bar (and its log). Usually vgamepad isn't installed yet, or no recording is open. When a demo starts, it ticks once a second through the countdown.
 - **Video capture failed.** The recording continues with inputs only, and the message says why.
   Try *Settings > Encoder: CPU (x264)*.
-- **"Couldn't reach the hub".** Check the address in *Settings > Wombo Combo Hub* opens in your
-  browser. If the hub runs on this computer, it has to be started first.
+- **"Couldn't reach the hub".** Check your internet connection, and that the address in *Settings >
+  Wombo Combo Hub* opens in your browser. A hub on your own computer has to be started first.
 - **"The video has no sound".** The message says why. If it couldn't see the game, check *Settings >
   Capture display* is the screen the game is on. If the game made no sound, check its volume settings.
 - **"No inputs for that video".** A recording's `.mp4` can only be opened next to its `.json` with

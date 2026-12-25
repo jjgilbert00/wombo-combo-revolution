@@ -165,6 +165,7 @@ class WomboComboApp(App):
         self.hub_folder = os.path.join(self.user_data_dir, "hub")
         input_rules.USER_PACKS = os.path.join(self.user_data_dir, "rule_packs")  # The player's own input rules.
         self.settings = Settings(self.config)
+        self.settings.upgrade()
         keys.check_actions(self)
         keys.use(keys.Bindings.from_setting(self.settings.keys))
         self.waiting_for_key = False  # The Keys dialog is waiting for a new key: hotkeys hold off.
