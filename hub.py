@@ -123,8 +123,8 @@ class Hub:
         except HubError:
             raise
         except (OSError, ValueError, urllib.error.URLError) as e:  # No route, refused, timed out, bad certificate...
-            raise HubError(f"Couldn't reach the hub at {self.address}. Check it's running, and its address in "
-                           "Settings") from e
+            raise HubError(f"Couldn't reach the hub at {self.address}. Check your internet connection, and "
+                           "the hub's address in Settings") from e
         except Exception as e:  # http.client has errors of its own for a garbled answer.
             raise HubError(f"{self.address} didn't answer like a hub ({type(e).__name__})") from e
         if len(answer) > MAX_ANSWER:

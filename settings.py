@@ -41,10 +41,13 @@ DEFAULTS = {
     "recent_attempts": (5, "Recent runs shown in the input list."),
     "lead_in": (60, "Frames of run-up before practice playback, to get ready."),
     "demo_countdown": (180, "Frames before a demo starts, to switch to the game."),
-    "hub": ("http://localhost:8000", "The Wombo Combo Hub to browse and share recordings on."),
+    "hub": ("https://wombocombohub.com", "The Wombo Combo Hub to browse and share recordings on."),
+    "hub_moved": (False, "The hub's old default address has been replaced (see Settings.upgrade)."),
     "open_links": (False, "Windows opens the hub's Open in Wombo Combo links with this app."),
     "keys": ("", "Keys changed from the defaults: hotkey.play=F9,shortcut.save= (see keys.Bindings)."),
 }
+
+OLD_HUB = "http://localhost:8000"
 
 
 class Settings:
@@ -58,6 +61,15 @@ class Settings:
         """For Kivy's build_config: the config file's defaults (bools as 0/1)."""
         return {name: int(default) if isinstance(default, bool) else default
                 for name, (default, _) in DEFAULTS.items()}
+
+    def upgrade(self):
+        """Brings settings kept by an older version up to date. Up to 0.2.0 the hub's address started as
+        this computer, and was saved with the rest, so a new default wouldn't reach those players. Done
+        once: anyone who sets that address from then on keeps it."""
+        if not self.hub_moved:
+            if self.hub == OLD_HUB:
+                self.set("hub", DEFAULTS["hub"][0])
+            self.set("hub_moved", True, write=True)
 
     def __getattr__(self, name):
         if name not in DEFAULTS:

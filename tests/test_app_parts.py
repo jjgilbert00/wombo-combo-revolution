@@ -92,6 +92,23 @@ class SettingsAccess(unittest.TestCase):
         self.assertIs(self.settings.toggle("loop"), False)
         self.assertIs(self.settings.loop, False)
 
+    def test_the_old_hub_address_is_replaced_once(self):
+        """0.1.0 and 0.2.0 saved it, so a new default alone wouldn't reach their players."""
+        config = self.settings.config
+        config.write = lambda: None
+        self.settings.set("hub", "http://localhost:8000")
+        self.settings.upgrade()
+        self.assertEqual(self.settings.hub, "https://wombocombohub.com")
+        self.settings.set("hub", "http://localhost:8000")  # A hub of their own, set since.
+        self.settings.upgrade()
+        self.assertEqual(self.settings.hub, "http://localhost:8000")
+
+    def test_a_hub_the_player_chose_is_kept(self):
+        self.settings.config.write = lambda: None
+        self.settings.set("hub", "http://192.168.1.5:8000")
+        self.settings.upgrade()
+        self.assertEqual(self.settings.hub, "http://192.168.1.5:8000")
+
     def test_the_lanes_default_lists_every_lane(self):
         lanes_layout = source("layouts", "input_list_layout.py")
         for lane in DEFAULTS["lanes"][0].split(","):
